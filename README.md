@@ -71,7 +71,11 @@ Mac：可能被系统拦了，用上面的「右键 → 打开」。
 Windows：右键 `start-windows.bat` → 以管理员身份运行试一次。
 
 **提示缺少 Node.js？**
-去 <https://nodejs.org/zh-cn/download> 下载 LTS 版，双击安装包一路默认即可。装完重新双击启动图标。
+用国内镜像下载，比官网快很多：
+<https://npmmirror.com/mirrors/node/latest/>
+选 `macOS Installer (.pkg)`，双击安装，一路默认即可。装完重新双击启动图标。
+
+> 别用 `brew install node`。国内网络拉 GitHub 资源经常连接重置，而且本工具只要求「有 node 能跑」，不需要 brew。
 
 **弹窗说「启动失败」？**
 弹窗里会带最后几行日志。也可以打开 `data/server.log` 看完整原因。
