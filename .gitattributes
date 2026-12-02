@@ -1,0 +1,13 @@
+# 统一换行符，避免 Windows 克隆后脚本失效
+*.sh        text eol=lf
+*.command   text eol=lf
+*.bat       text eol=crlf
+*.js        text eol=lf
+*.json      text eol=lf
+*.md        text eol=lf
+*.html      text eol=lf
+*.css       text eol=lf
+
+# 应用包内的二进制与签名文件不做任何转换
+*.icns      binary
+*.app/**    -text

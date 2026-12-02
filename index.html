@@ -16,6 +16,7 @@
       <button class="nav-item" data-scope="recent">最近生成</button>
       <button class="nav-item" data-scope="hidden">隐藏版本 <span id="countHidden">0</span></button>
       <button class="nav-item" data-scope="services">服务项目 <span id="countServices">0</span></button>
+      <button class="nav-item" data-scope="help">帮助与环境</button>
     </nav>
     <div class="nav-label">项目</div>
     <div class="projects" id="projectList"></div>
@@ -55,12 +56,15 @@
       <span class="result-count" id="resultCount"></span>
     </div>
 
+    <div class="env-banner" id="envBanner" hidden></div>
+
     <div class="servicebar" id="servicebar" hidden>
       <span class="service-state" id="serviceState">本地服务：检测中…</span>
       <button class="btn small primary" id="btnServiceAdd">+ 添加服务</button>
       <button class="btn small" id="btnServiceScan">扫描目录</button>
       <button class="btn small" id="btnServiceRefresh">刷新状态</button>
-      <span class="hint-inline">启动本地进程需运行 <code>node server.js</code></span>
+      <button class="btn small" id="btnEnvCheck">环境自检</button>
+      <span class="hint-inline" id="serviceHint">正在检测运行环境…</span>
     </div>
 
     <div class="batchbar" id="batchbar" hidden>
@@ -225,6 +229,20 @@
     <div class="modal-actions end">
       <button class="btn" id="btnSvcLogRefresh">刷新</button>
       <button class="btn primary" data-close="serviceLogOverlay">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="modal help-modal">
+    <div class="modal-head">
+      <h2>帮助与环境配置</h2>
+      <button class="close" data-close="helpOverlay" aria-label="关闭">×</button>
+    </div>
+    <div class="help-body" id="helpBody">正在检测当前系统…</div>
+    <div class="modal-actions">
+      <button class="btn" id="btnEnvRefresh">重新检测</button>
+      <button class="btn primary" data-close="helpOverlay">知道了</button>
     </div>
   </div>
 </div>

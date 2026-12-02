@@ -1,121 +1,140 @@
-# HTML 版本管理器
+# HTML 版本管家
 
-本地工具：管理 AI 生成的多个 HTML 版本，同时把「需要起服务的项目」纳入同一个仪表盘，一键启动/停止。所有数据留在本机，不上传。
+把 AI 生成的各个 HTML 版本收进一个页面管理：看封面、搜标题、一键在浏览器打开。
+需要启动服务的项目（Node / Python）也能在这里点一下就启动。
 
-## 能做什么
+---
 
-**HTML 版本**
-- 卡片 / 列表双视图；封面自动截图，缺封面自动补
-- 搜索、按项目/版本/状态/收藏筛选、按时间排序
-- 预览、新标签页打开、重命名、归档到项目文件夹、隐藏、删除
-- 批量归档 / 隐藏 / 删除 / 重生成封面
+## 一、怎么打开（看这段就够）
 
-**服务项目**
-- 扫描目录，识别 Node / Python / Django / 静态站点，给出启动命令建议
-- 一键导入全部候选
-- 启动 / 停止 / 打开 / 查看日志 / 改配置 / 删除
-- `$PORT` 占位符；端口占用自动向后找空闲端口
+### Mac
 
-## 依赖
+双击文件夹里的 **`启动版本管家.app`**。
+等 1～2 秒，浏览器会自己弹出页面。
 
-| 用途 | 要求 |
-|---|---|
-| 运行本工具 | Node.js 16+；只用内置模块，**无需 npm install** |
-| 浏览器 | Chrome / Edge（需 File System Access API、IndexedDB） |
-| 被管理的项目 | 自带运行时：Node/npm、python3、Django 依赖等 |
+不用开终端，不用复制粘贴任何命令。
 
-`vendor/html2canvas.min.js` 已内置，封面生成不联网。
+> **第一次双击被拦住？**
+> 提示「无法打开，因为无法验证开发者」时：
+> **右键点图标 → 选「打开」→ 再点「打开」**。只需做一次，以后正常双击。
 
-## 快速开始
+### Windows
 
-```bash
-git clone <你的仓库地址>
-cd html-version-manager
-node server.js
-```
+双击 **`start-windows.bat`**，浏览器会自动打开。
 
-浏览器打开 `http://127.0.0.1:8778/`。
+- 会多出一个最小化的黑色窗口，标题是 `HVM Server`。**那是服务本身，别关它。**
+- 如果提示没装 Node.js，脚本会自动打开下载页。装完（一路「下一步」）再双击一次即可。
 
-端口被占用时换端口：
+### 两个系统都不需要的东西
 
-```bash
-# macOS / Linux
-HVM_PORT=8899 node server.js
+不用装 Python，不用配置环境变量，不用记网址。
 
-# Windows CMD
-set HVM_PORT=8899 && node server.js
+---
 
-# Windows PowerShell
-$env:HVM_PORT=8899; node server.js
-```
+## 二、怎么关掉
 
-也可 `npm start`（等价于 `node server.js`）。
+| 系统 | 操作 |
+| --- | --- |
+| Mac | 再双击一次图标，弹窗选 **停止服务** |
+| Windows | 关掉任务栏里的 `HVM Server` 窗口 |
 
-## 使用流程
+关掉后网页就打不开了，这是正常的 —— 它本来就跑在你自己电脑上，数据不经过网络。
 
-**导入 HTML 版本**
-1. 侧栏「全部版本」→「导入 HTML」多选文件，或「扫描目录」选根目录。
-2. 项目名取目录名，版本取文件名 `vN`，时间取文件修改时间。
-3. 缺封面的版本启动后自动排队生成。
+---
 
-**一键导入服务项目**
-1. 侧栏「服务项目」→「扫描目录」。
-2. 点选父目录，或粘贴项目根目录绝对路径 →「扫描此目录」。
-3. 候选出现后点「导入全部」。
-4. 卡片上点「启动」，起来后点「打开」。
+## 三、第一次用，做三件事
 
-仓库自带 `test-projects/` 两个示例项目（零依赖 Node 服务 + 静态站）。扫 `test-projects` 即可试跑，不需要可整个目录删掉。
+1. 点右上角 **扫描**（或 **导入**），选中存放 HTML 的文件夹。
+2. 工具会读出每个文件、生成时间和路径；没封面的会自动截图补齐。
+3. 卡片上点 **打开**，就在新标签页里运行这个 HTML。
 
-## 数据存放
+页面左侧可以按「收藏 / 最近生成 / 隐藏 / 服务项目」筛选，顶部可以搜索、排序、切换网格或列表。
 
-| 数据 | 位置 | 随仓库走 |
-|---|---|---|
-| 服务配置 | `data/services.json` | 否，已 gitignore |
-| HTML 版本清单 + 封面 | 浏览器 IndexedDB | 否 |
-| 配置模板 | `data/services.example.json` | 是 |
+---
 
-换电脑或换浏览器：HTML 版本需重新导入，封面重新生成；服务配置可从模板改，或重新扫描导入。
+## 四、要跑「需要启动服务」的项目
 
-## 关于 GitHub Pages
+有些项目不是单个 HTML，而是 `npm run dev` 或 Python 才能跑起来。
 
-**不能用 GitHub Pages 直接运行本工具。** Pages 只托管静态文件，跑不了 `server.js`，也就无法启动本地进程。GitHub 在这里只当代码仓库用；其他电脑克隆后本地运行。
+1. 点左侧 **服务项目** → **扫描**，工具会认出这类项目；
+2. 点 **导入**，再点 **启动**；
+3. 启动后出现端口号和「打开」按钮，点开就是运行中的页面。
 
-## 其他平台拉取
+每个服务都能看日志、改端口、停止、删除。启动命令里的 `$PORT` 会被自动替换成真实端口。
 
-GitHub 作为主仓库。其他平台（Gitee、GitLab、内网 GitLab 等）按各自方式导入仓库地址即可：
+---
 
-- 公开仓库：直接填 GitHub HTTPS 地址做镜像/导入。
-- 私有仓库：用带令牌的 HTTPS 地址，或配 SSH key。
-- 只想用文件：GitHub 页面 `Code → Download ZIP`，解压后按上面步骤运行。
+## 五、常见问题
 
-克隆命令：
+**双击没反应？**
+Mac：可能被系统拦了，用上面的「右键 → 打开」。
+Windows：右键 `start-windows.bat` → 以管理员身份运行试一次。
 
-```bash
-git clone <仓库地址>
-```
+**提示缺少 Node.js？**
+去 <https://nodejs.org/zh-cn/download> 下载 LTS 版，双击安装包一路默认即可。装完重新双击启动图标。
 
-## 目录结构
+**弹窗说「启动失败」？**
+弹窗里会带最后几行日志。也可以打开 `data/server.log` 看完整原因。
 
-```
-html-version-manager/
-├── index.html              前端页面
-├── styles.css
-├── app.js                  前端逻辑
-├── server.js               本地后端：静态托管 + 服务管理 API
-├── package.json            npm start 入口
-├── README.md
-├── .gitignore
-├── vendor/
-│   └── html2canvas.min.js
-├── data/
-│   └── services.example.json
-└── test-projects/          示例项目，可删
-```
+**换电脑 / 换文件夹还能用吗？**
+能。Mac 的 `.app` 和 Windows 的 `.bat` 都是相对定位，整个文件夹一起拷走就行。
+如果只把 `.app` 拖到了桌面，第一次运行会让你手动选一次项目文件夹，之后会记住。
 
-## 日常提交
+**网页里的数据会丢吗？**
+版本清单和封面存在浏览器本地（IndexedDB），不跟文件夹走。
+换浏览器或清理浏览器数据会看不到原来的清单，但文件本身一直都在。
+
+---
+
+## 六、给维护者
+
+### 命令行启动
 
 ```bash
-git add .
-git commit -m "说明改动"
-git push
+node server.js            # 默认 http://127.0.0.1:8778
+HVM_PORT=8899 node server.js   # 换端口
+npm start                 # 同上
+```
+
+只依赖 Node.js 内置模块，不需要 `npm install`。
+
+### 目录结构
+
+```
+server.js              本地服务 + API + 静态托管
+index.html / app.js / styles.css
+启动版本管家.app        Mac 一键启动（内部调用 launch.sh）
+start-windows.bat       Windows 一键启动
+start-mac.command       Mac 备用启动（会开终端，能看到日志）
+data/services.json      本机服务配置（已 gitignore）
+data/services.example.json
+vendor/html2canvas.min.js
+test-projects/          两个可启动的示例项目
+```
+
+### 主要 API
+
+| 路径 | 用途 |
+| --- | --- |
+| `GET /api/health` | 健康检查 |
+| `GET /api/environment` | 系统 / 运行时检测 |
+| `GET /api/browse?dir=` | 浏览目录 |
+| `GET /api/detect?dir=` | 识别项目类型 |
+| `GET/POST/PUT/DELETE /api/services` | 服务配置增删改查 |
+| `POST /api/services/:id/start` `stop` | 启停 |
+| `GET /api/services/:id/log` | 日志 |
+
+### 仓库
+
+<https://github.com/yuanhan-hue/DashboardHtml>
+
+```bash
+git clone git@github.com:yuanhan-hue/DashboardHtml.git
+```
+
+克隆后直接双击启动图标即可，不需要额外安装步骤。
+用 ZIP 下载解压时，如果 `.app` 提示损坏或没有执行权限，改用 `git clone` 或在终端执行：
+
+```bash
+chmod +x 启动版本管家.app/Contents/Resources/launch.sh
 ```

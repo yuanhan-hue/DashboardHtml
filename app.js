@@ -19,6 +19,7 @@
   let deleteTargetIds = [];
   let services = [];
   let apiOnline = false;
+  let envInfo = null;
   let svcEditorId = null;
   let svcLogId = null;
   let svcCandidates = [];
@@ -351,6 +352,198 @@
     return data;
   }
 
+  const FALLBACK_GUIDES = {
+    macos: {
+      label: 'macOS',
+      installNode: [
+        '打开 https://nodejs.org/ 下载 macOS LTS 安装包',
+        '或执行：brew install node',
+        '验证：node -v && npm -v'
+      ],
+      installPython: [
+        '执行：brew install python',
+        '或打开 https://www.python.org/downloads/macos/ 下载安装包',
+        '验证：python3 --version'
+      ],
+      startTool: 'cd 到 html-version-manager 目录后执行：node server.js',
+      notes: ['本工具自身无需 npm install', 'Node / Python 类项目按各自要求安装依赖']
+    },
+    windows: {
+      label: 'Windows',
+      installNode: [
+        '打开 https://nodejs.org/ 下载 Windows LTS 安装包（.msi）',
+        '安装时保持默认选项，确保加入 PATH',
+        '重新打开 PowerShell，验证：node -v && npm -v'
+      ],
+      installPython: [
+        '打开 https://www.python.org/downloads/windows/ 下载安装包',
+        '安装时必须勾选 Add Python to PATH',
+        '重新打开 PowerShell，验证：python --version'
+      ],
+      startTool: '进入 html-version-manager 目录后执行：node server.js',
+      notes: ['若提示“无法识别 node”，关闭并重新打开 PowerShell', '本工具自身无需 npm install']
+    },
+    linux: {
+      label: 'Linux',
+      installNode: [
+        'Debian / Ubuntu：sudo apt install nodejs npm',
+        '或按 https://nodejs.org/ 的说明安装 LTS',
+        '验证：node -v && npm -v'
+      ],
+      installPython: [
+        'Debian / Ubuntu：sudo apt install python3',
+        'CentOS / RHEL：sudo dnf install python3',
+        '验证：python3 --version'
+      ],
+      startTool: 'cd 到 html-version-manager 目录后执行：node server.js',
+      notes: ['端口占用可用 HVM_PORT=8899 node server.js', '被管理项目按需安装自己的依赖']
+    }
+  };
+
+  function browserPlatformId() {
+    const raw = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+    if (/mac/i.test(raw)) return 'macos';
+    if (/win/i.test(raw)) return 'windows';
+    return 'linux';
+  }
+
+  function currentPlatformId() {
+    return (envInfo && envInfo.os && envInfo.os.id) || browserPlatformId();
+  }
+
+  function currentGuide() {
+    return (envInfo && envInfo.guide) || FALLBACK_GUIDES[currentPlatformId()];
+  }
+
+  function copyText(text) {
+    const value = String(text || '');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(() => toast('已复制')).catch(() => fallbackCopy(value));
+    } else fallbackCopy(value);
+  }
+
+  function fallbackCopy(value) {
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('已复制'); } catch (_) { toast('复制失败，请手动选择'); }
+    ta.remove();
+  }
+
+  function envWarningsForBanner() {
+    if (!envInfo) {
+      return {
+        missing: ['环境信息未获取（后端未启动或版本过旧）'],
+        steps: [currentGuide().startTool, '启动后打开 http://127.0.0.1:8778/']
+      };
+    }
+    const missing = (envInfo.requirements || []).filter((r) => !r.installed).map((r) => r.name);
+    const steps = [];
+    if (!envInfo.runtimes.node.installed) steps.push(...currentGuide().installNode);
+    if (!envInfo.runtimes.python.installed) steps.push(...currentGuide().installPython);
+    Object.values(envInfo.serviceChecks || {}).forEach((c) => {
+      if (c.missing.length && c.steps.length) steps.push(...c.steps.slice(0, 2));
+    });
+    return { missing, steps: [...new Set(steps)] };
+  }
+
+  function renderEnvBanner() {
+    const el = $('envBanner');
+    if (!el) return;
+    const w = envWarningsForBanner();
+    if (!w.missing.length) {
+      el.hidden = true;
+      return;
+    }
+    const step = w.steps[0] || currentGuide().startTool;
+    el.hidden = false;
+    el.className = 'env-banner';
+    el.innerHTML = `<span class="env-text"><b>环境提示（${esc(currentGuide().label)}）：</b>${esc(w.missing.join('、'))}未就绪。${esc(step)}</span>
+      <button class="btn small" data-copy="${esc(step)}">复制命令</button>
+      <button class="btn small primary" data-open-help>查看配置指引</button>`;
+  }
+
+  function serviceEnvHint(svc) {
+    if (!envInfo) return '';
+    const check = (envInfo.serviceChecks || {})[svc.id];
+    const status = (svc.runtime && svc.runtime.status) || 'stopped';
+    if (check && check.missing.length) {
+      const names = check.missing.map((k) => ({ node: 'Node.js', npm: 'npm', python: 'Python' }[k] || k)).join('、');
+      return `<div class="svc-warn">缺少 ${esc(names)}，启动会失败。${esc(check.steps[0] || '')} <button class="btn small" data-open-help>查看指引</button></div>`;
+    }
+    if (status === 'error') {
+      return '<div class="svc-warn">启动失败，点「日志」查看原因；多为命令、依赖或端口问题。</div>';
+    }
+    if (check && check.steps.length) {
+      return `<div class="svc-hint">首次运行请先配置：${esc(check.steps[0])}</div>`;
+    }
+    if (status === 'stopped') {
+      return '<div class="svc-hint">当前未启动。点「启动」即可运行；端口占用会自动避让。</div>';
+    }
+    return '';
+  }
+
+  function helpHtml() {
+    const guide = currentGuide();
+    const platform = (envInfo && envInfo.os && envInfo.os.label) || guide.label;
+    const reqs = (envInfo && envInfo.requirements) || [
+      { name: 'Node.js', purpose: '运行本工具后端与 Node 类项目', installed: false, version: '' },
+      { name: 'npm', purpose: '安装并运行 Node 类项目依赖', installed: false, version: '' },
+      { name: 'Python', purpose: '静态站点与 Python 类项目的启动命令', installed: false, version: '' }
+    ];
+    const rows = reqs.map((r) => `<tr>
+      <td>${esc(r.name)}</td>
+      <td>${esc(r.purpose)}</td>
+      <td class="${r.installed ? 'env-ok' : 'env-miss'}">${r.installed ? '已安装 ' + esc(r.version || '') : '未检测到'}</td>
+    </tr>`).join('');
+    const banner = envWarningsForBanner();
+    const warnHtml = banner.missing.length
+      ? `<h3>当前需要处理</h3><ul>${banner.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>`
+      : '<h3>当前需要处理</h3><p>环境检查通过，无需额外安装。</p>';
+    return `<h3>当前系统：${esc(platform)}</h3>
+      <p>检测到系统后，本页只显示与该平台匹配的说明。所有服务状态与配置都在这里完成，不需要另外查找文档。</p>
+      ${warnHtml}
+      <h3>需要安装与配置的服务</h3>
+      <table class="env-table"><thead><tr><th>组件</th><th>用途</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>
+      <h3>启动本工具</h3>
+      <div class="cmd-row"><code>${esc(guide.startTool)}</code><button class="btn small" data-copy="${esc(guide.startTool)}">复制</button></div>
+      <p>启动后打开 <code>http://127.0.0.1:8778/</code>。后端只监听本机。端口占用时可换端口，例如 <code>HVM_PORT=8899 node server.js</code>（Windows PowerShell 用 <code>$env:HVM_PORT=8899; node server.js</code>）。</p>
+      <h3>Node.js 安装 / 检查（macOS 与 Windows 不同）</h3>
+      <ul>${guide.installNode.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+      <h3>Python 安装 / 检查（macOS 与 Windows 不同）</h3>
+      <ul>${guide.installPython.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+      <h3>服务项目启动前检查</h3>
+      <ul>${guide.notes.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+      <p>「服务项目」里每个卡片会标出缺失运行时、未启动、启动失败；点卡片上的「查看指引」或本页「重新检测」即可刷新。</p>`;
+  }
+
+  function openHelp() {
+    $('helpBody').innerHTML = helpHtml();
+    $('helpOverlay').hidden = false;
+  }
+
+  async function loadEnvironment(quiet) {
+    try {
+      envInfo = await api('/api/environment');
+    } catch (e) {
+      envInfo = null;
+      if (!quiet) toast('环境检测失败：' + e.message);
+    }
+    renderEnvBanner();
+    const hint = $('serviceHint');
+    if (hint) {
+      const w = envWarningsForBanner();
+      hint.textContent = w.missing.length
+        ? `${currentGuide().label} · 待处理：${w.missing.join('、')}`
+        : `${currentGuide().label} · 环境就绪`;
+    }
+    if (!$('helpOverlay').hidden) openHelp();
+    if (scope === 'services') render();
+  }
+
   async function loadServices(silent) {
     try {
       const data = await api('/api/services');
@@ -379,7 +572,12 @@
     $('resultCount').textContent = `${services.length} 个服务项目`;
     const box = $('content');
     if (!apiOnline) {
-      box.innerHTML = '<div class="empty">本地服务未启动。请在 html-version-manager 目录运行 <code>node server.js</code>，再点「刷新状态」。<br>原 HTML 版本管理功能不受影响。</div>';
+      const g = currentGuide();
+      box.innerHTML = `<div class="empty"><b>本地服务未启动（${esc(g.label)}）</b><br>
+        在 html-version-manager 目录执行：<code>${esc(g.startTool)}</code><br>
+        启动后打开 <code>http://127.0.0.1:8778/</code> 并点「刷新状态」。<br>
+        原 HTML 版本管理功能不受影响。
+        <div style="margin-top:10px"><button class="btn small" data-open-help>查看平台配置指引</button></div></div>`;
       return;
     }
     if (!services.length) {
@@ -399,6 +597,7 @@
         <div class="svc-line">命令：<code>${esc(s.command)}</code></div>
         ${status === 'running' && rt.url ? `<div class="svc-line">地址：<a href="${esc(rt.url)}" target="_blank" rel="noopener">${esc(rt.url)}</a></div>` : ''}
         ${rt.error ? `<div class="svc-line">错误：${esc(rt.error)}</div>` : ''}
+        ${serviceEnvHint(s)}
         <div class="svc-actions">
           ${status === 'running'
             ? '<button class="btn small" data-svc-action="open">打开</button><button class="btn small" data-svc-action="stop">停止</button>'
@@ -724,6 +923,16 @@
       return;
     }
     if (action === 'start' || action === 'stop') {
+      if (action === 'start') {
+        await loadEnvironment(true);
+        const check = (envInfo && envInfo.serviceChecks && envInfo.serviceChecks[id]) || null;
+        if (check && check.missing.length) {
+          const names = check.missing.map((k) => ({ node: 'Node.js', npm: 'npm', python: 'Python' }[k] || k)).join('、');
+          toast(`缺少 ${names}，已打开配置指引`);
+          openHelp();
+          return;
+        }
+      }
       try {
         await api('/api/services/' + encodeURIComponent(id) + '/' + action, { method: 'POST' });
         await loadServices(true);
@@ -871,6 +1080,7 @@
     $('nav').addEventListener('click', (e) => {
       const b = e.target.closest('[data-scope]');
       if (!b) return;
+      if (b.dataset.scope === 'help') { openHelp(); return; }
       scope = b.dataset.scope;
       document.querySelectorAll('.nav-item').forEach((x) => x.classList.toggle('active', x === b));
       selected.clear();
@@ -905,13 +1115,21 @@
     document.querySelectorAll('[data-close]').forEach((b) => {
       b.onclick = () => { $(b.dataset.close).hidden = true; };
     });
+    document.addEventListener('click', (e) => {
+      const copy = e.target.closest('[data-copy]');
+      if (copy) { copyText(copy.dataset.copy); return; }
+      const help = e.target.closest('[data-open-help]');
+      if (help) openHelp();
+    });
     document.querySelectorAll('.overlay').forEach((o) => {
       o.addEventListener('click', (e) => { if (e.target === o) o.hidden = true; });
     });
     document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => switchTab(t.dataset.tab); });
 
     $('btnServiceAdd').onclick = () => openServiceEditor(null);
-    $('btnServiceRefresh').onclick = () => { void loadServices(false); };
+    $('btnServiceRefresh').onclick = () => { void loadServices(false); void loadEnvironment(true); };
+    $('btnEnvCheck').onclick = () => { void loadEnvironment(false); toast('环境已重新检测'); };
+    $('btnEnvRefresh').onclick = () => { void loadEnvironment(false); };
     $('btnServiceScan').onclick = () => {
       $('serviceScanOverlay').hidden = false;
       $('svcScanResult').textContent = '扫描结果会显示在这里。';
@@ -1196,6 +1414,7 @@
     }
     setView(view);
     bindEvents();
+    await loadEnvironment(true);
     render();
     void loadServices(true);
     setInterval(() => {

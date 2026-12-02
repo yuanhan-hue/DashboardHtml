@@ -19,3 +19,6 @@ build/
 .vscode/
 .idea/
 *.swp
+
+# 启动器记录的本机路径，不应提交
+**/project-path.txt

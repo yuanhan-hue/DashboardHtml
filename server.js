@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const net = require('net');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 
 const PORT = Number(process.env.HVM_PORT || 8778);
 const HOST = '127.0.0.1';
@@ -71,6 +71,152 @@ function send(res, code, obj) {
     'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
   });
   res.end(JSON.stringify(obj));
+}
+
+const PLATFORM_GUIDES = {
+  macos: {
+    label: 'macOS',
+    installNode: [
+      '推荐安装 Node.js LTS：打开 https://nodejs.org/ 下载 macOS 安装包',
+      '或用 Homebrew：brew install node',
+      '验证：node -v && npm -v'
+    ],
+    installPython: [
+      '推荐：brew install python',
+      '或打开 https://www.python.org/downloads/macos/ 下载安装包',
+      '验证：python3 --version'
+    ],
+    startTool: 'cd 到 html-version-manager 目录后执行：node server.js',
+    notes: [
+      '本工具只需 Node.js，不需要 npm install 安装自身依赖',
+      'Node / Python 类项目按各项目要求安装依赖：Node 用 npm install，Python 用 pip install -r requirements.txt'
+    ]
+  },
+  windows: {
+    label: 'Windows',
+    installNode: [
+      '打开 https://nodejs.org/ 下载 Windows LTS 安装包（.msi）',
+      '安装时保持默认选项，确保加入 PATH',
+      '重新打开 PowerShell，验证：node -v && npm -v'
+    ],
+    installPython: [
+      '打开 https://www.python.org/downloads/windows/ 下载安装包',
+      '安装时必须勾选 Add Python to PATH',
+      '重新打开 PowerShell，验证：python --version'
+    ],
+    startTool: '进入 html-version-manager 目录后执行：node server.js',
+    notes: [
+      '若提示“无法识别 node”，关闭并重新打开 PowerShell，或检查 PATH',
+      '本工具自身无需 npm install；被管理项目按需安装依赖'
+    ]
+  },
+  linux: {
+    label: 'Linux',
+    installNode: [
+      '用系统包管理器安装，例如 Ubuntu：sudo apt install nodejs npm',
+      '或按 https://nodejs.org/ 的版本管理器说明安装 LTS',
+      '验证：node -v && npm -v'
+    ],
+    installPython: [
+      'Debian / Ubuntu：sudo apt install python3',
+      'CentOS / RHEL：sudo dnf install python3',
+      '验证：python3 --version'
+    ],
+    startTool: 'cd 到 html-version-manager 目录后执行：node server.js',
+    notes: [
+      '端口被占用可用 HVM_PORT=8899 node server.js',
+      '被管理项目按需安装自己的依赖'
+    ]
+  }
+};
+
+function platformId() {
+  if (process.platform === 'darwin') return 'macos';
+  if (process.platform === 'win32') return 'windows';
+  return 'linux';
+}
+
+function probeCommand(command, args) {
+  try {
+    const r = spawnSync(command, args, {
+      encoding: 'utf8',
+      timeout: 5000,
+      shell: process.platform === 'win32',
+      windowsHide: true
+    });
+    const text = ((r.stdout || '') + (r.stderr || '')).trim();
+    const installed = !r.error && r.status === 0;
+    return {
+      command,
+      installed,
+      version: installed ? (text.split('\n')[0] || '').trim() : '',
+      error: r.error ? r.error.message : ''
+    };
+  } catch (e) {
+    return { command, installed: false, version: '', error: e.message };
+  }
+}
+
+function probePython() {
+  const candidates = process.platform === 'win32'
+    ? [{ command: 'py', args: ['-3', '--version'] }, { command: 'python', args: ['--version'] }]
+    : [{ command: 'python3', args: ['--version'] }, { command: 'python', args: ['--version'] }];
+  for (const c of candidates) {
+    const r = probeCommand(c.command, c.args);
+    if (r.installed) return { ...r, args: c.args };
+  }
+  return { command: PY, args: ['--version'], installed: false, version: '', error: '未找到 Python' };
+}
+
+function requiredRuntimes(svc) {
+  const text = String(svc.command || '').toLowerCase();
+  const kind = String(svc.kind || '');
+  const out = new Set();
+  if (kind === 'node' || /\b(node|npm|npx|pnpm|yarn)\b/.test(text)) out.add('node');
+  if (/\b(npm|npx|pnpm|yarn)\b/.test(text)) out.add('npm');
+  if (kind === 'python' || kind === 'static' || /\b(python|pip|gunicorn|uvicorn|manage\.py)\b/.test(text)) out.add('python');
+  return [...out];
+}
+
+function environmentInfo() {
+  const id = platformId();
+  const guide = PLATFORM_GUIDES[id];
+  const node = probeCommand('node', ['--version']);
+  const npm = probeCommand('npm', ['--version']);
+  const python = probePython();
+  const runtimes = { node, npm, python };
+  const requirements = [
+    { id: 'node', name: 'Node.js', purpose: '运行本工具后端，以及 Node 类项目', installed: node.installed, version: node.version },
+    { id: 'npm', name: 'npm', purpose: '安装并运行 Node 类项目依赖', installed: npm.installed, version: npm.version },
+    { id: 'python', name: 'Python', purpose: '静态站点与 Python 类项目的启动命令', installed: python.installed, version: python.version }
+  ];
+  const serviceChecks = {};
+  services.forEach((svc) => {
+    const needed = requiredRuntimes(svc);
+    const missing = needed.filter((k) => !runtimes[k].installed);
+    const steps = [];
+    missing.forEach((k) => {
+      if (k === 'node') steps.push(...guide.installNode);
+      else if (k === 'npm') steps.push(...guide.installNode);
+      else if (k === 'python') steps.push(...guide.installPython);
+    });
+    const target = path.resolve(svc.path || svc.cwd || BASE);
+    if (needed.includes('node') && fs.existsSync(path.join(target, 'package.json')) &&
+        !fs.existsSync(path.join(target, 'node_modules')) && !steps.length) {
+      steps.push('首次运行该项目：cd 到项目目录后执行 npm install');
+    }
+    if (needed.includes('python') && fs.existsSync(path.join(target, 'requirements.txt')) && !steps.length) {
+      steps.push('首次运行该项目：cd 到项目目录后执行 ' + python.command + ' -m pip install -r requirements.txt');
+    }
+    serviceChecks[svc.id] = { needed, missing, steps: [...new Set(steps)] };
+  });
+  return {
+    os: { platform: process.platform, id, label: guide.label, arch: process.arch, release: os.release() },
+    runtimes,
+    requirements,
+    serviceChecks,
+    guide
+  };
 }
 
 function readBody(req) {
@@ -228,6 +374,10 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p === '/api/health' && req.method === 'GET') {
       return send(res, 200, { ok: true, version: 1, count: services.length });
+    }
+
+    if (p === '/api/environment' && req.method === 'GET') {
+      return send(res, 200, environmentInfo());
     }
 
     if (p === '/api/browse' && req.method === 'POST') {
