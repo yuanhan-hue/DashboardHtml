@@ -1,0 +1,12 @@
+{
+  "name": "html-version-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "本地管理 AI 生成的 HTML 版本，并启动需要服务的项目",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}

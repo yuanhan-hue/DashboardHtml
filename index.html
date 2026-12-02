@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML 版本管理器</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">HTML 版本库</div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-scope="all">全部版本 <span id="countAll">0</span></button>
+      <button class="nav-item" data-scope="favorite">收藏 <span id="countFavorite">0</span></button>
+      <button class="nav-item" data-scope="recent">最近生成</button>
+      <button class="nav-item" data-scope="hidden">隐藏版本 <span id="countHidden">0</span></button>
+      <button class="nav-item" data-scope="services">服务项目 <span id="countServices">0</span></button>
+    </nav>
+    <div class="nav-label">项目</div>
+    <div class="projects" id="projectList"></div>
+    <div class="sidebar-bottom">
+      <button class="btn ghost" id="btnAddProject">+ 添加项目</button>
+      <button class="btn ghost" id="btnScanSide">设置扫描目录</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <input id="search" type="search" placeholder="搜索名称 / 路径" autocomplete="off">
+      <button class="btn" id="btnImport">导入 HTML</button>
+      <button class="btn" id="btnScan">扫描目录</button>
+      <button class="btn" id="btnRefreshCovers">刷新封面</button>
+      <div class="view-toggle">
+        <button class="toggle active" id="viewGrid">网格</button>
+        <button class="toggle" id="viewList">列表</button>
+      </div>
+    </header>
+
+    <div class="filters">
+      <select id="filterProject"><option value="">项目：全部</option></select>
+      <select id="filterVersion"><option value="">版本：全部</option></select>
+      <select id="filterStatus">
+        <option value="">状态：全部</option>
+        <option value="visible">仅显示</option>
+        <option value="hidden">仅隐藏</option>
+      </select>
+      <select id="sortBy">
+        <option value="newest">排序：最新生成</option>
+        <option value="oldest">排序：最早生成</option>
+        <option value="name">排序：名称</option>
+        <option value="version">排序：版本</option>
+      </select>
+      <button class="btn small" id="btnReset">重置</button>
+      <span class="result-count" id="resultCount"></span>
+    </div>
+
+    <div class="servicebar" id="servicebar" hidden>
+      <span class="service-state" id="serviceState">本地服务：检测中…</span>
+      <button class="btn small primary" id="btnServiceAdd">+ 添加服务</button>
+      <button class="btn small" id="btnServiceScan">扫描目录</button>
+      <button class="btn small" id="btnServiceRefresh">刷新状态</button>
+      <span class="hint-inline">启动本地进程需运行 <code>node server.js</code></span>
+    </div>
+
+    <div class="batchbar" id="batchbar" hidden>
+      <span id="batchText">已选 0 项</span>
+      <button class="btn small" data-batch="cover">重生成封面</button>
+      <button class="btn small" data-batch="favorite">收藏</button>
+      <button class="btn small" data-batch="unfavorite">取消收藏</button>
+      <button class="btn small" data-batch="hide">隐藏</button>
+      <button class="btn small" data-batch="archive">归档到…</button>
+      <button class="btn small danger" data-batch="delete">删除</button>
+      <button class="btn small" data-batch="clear">取消</button>
+    </div>
+
+    <div class="content" id="content"></div>
+  </main>
+</div>
+
+<div class="overlay" id="previewOverlay" hidden>
+  <div class="modal preview-modal">
+    <div class="modal-head">
+      <h2 id="pvTitle">快速预览</h2>
+      <button class="close" data-close="previewOverlay" aria-label="关闭">×</button>
+    </div>
+    <div class="preview-frame"><iframe id="pvFrame" title="HTML 预览" sandbox="allow-scripts allow-same-origin"></iframe></div>
+    <div class="modal-meta" id="pvMeta"></div>
+    <div class="modal-actions">
+      <button class="btn primary" id="pvOpen">在新标签页打开</button>
+      <button class="btn" id="pvFav">收藏</button>
+      <button class="btn" id="pvCover">重新生成封面</button>
+      <button class="btn" id="pvRename">重命名</button>
+      <button class="btn" id="pvArchive">归档到…</button>
+      <button class="btn" id="pvHide">隐藏</button>
+      <button class="btn danger" id="pvDelete">删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="scanOverlay" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2>导入 / 扫描</h2>
+      <button class="close" data-close="scanOverlay" aria-label="关闭">×</button>
+    </div>
+    <div class="tabs">
+      <button class="tab" data-tab="import">导入 HTML 文件</button>
+      <button class="tab active" data-tab="scan">扫描目录</button>
+    </div>
+    <div id="scanPane">
+      <div class="path-row">
+        <div class="path" id="dirPath">未选择目录</div>
+        <button class="btn" id="btnPickDir">选择目录</button>
+      </div>
+      <label class="opt"><input type="checkbox" id="optProject" checked> 按文件夹名推断项目</label>
+      <label class="opt"><input type="checkbox" id="optVersion" checked> 按文件名 / vN 推断版本</label>
+      <label class="opt"><input type="checkbox" id="optCover" checked> 自动抓取并更新封面</label>
+      <label class="opt"><input type="checkbox" id="optSkipHidden"> 跳过已隐藏版本</label>
+      <select id="scanDepth">
+        <option value="all">扫描深度：当前目录及子目录</option>
+        <option value="current">扫描深度：仅当前目录</option>
+      </select>
+      <div class="modal-actions">
+        <button class="btn primary" id="btnRunScan">开始扫描</button>
+      </div>
+      <div class="scan-result" id="scanResult">扫描结果会显示在这里。</div>
+    </div>
+    <div id="importPane" hidden>
+      <button class="btn primary" id="btnPickFiles">选择 HTML 文件</button>
+      <div class="scan-result" id="importResult">可多选。项目名称取目录名，版本取文件名中的 vN。</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="renameOverlay" hidden>
+  <div class="modal small-modal">
+    <div class="modal-head">
+      <h2>重命名</h2>
+      <button class="close" data-close="renameOverlay" aria-label="关闭">×</button>
+    </div>
+    <p class="hint">仅修改清单中的显示名称，不改动原文件。</p>
+    <input id="renameInput" type="text">
+    <div class="modal-actions end">
+      <button class="btn" data-close="renameOverlay">取消</button>
+      <button class="btn primary" id="btnRenameSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="archiveOverlay" hidden>
+  <div class="modal small-modal">
+    <div class="modal-head">
+      <h2>归档到项目文件夹</h2>
+      <button class="close" data-close="archiveOverlay" aria-label="关闭">×</button>
+    </div>
+    <p class="hint" id="archiveHint">选择已有项目文件夹，或新建文件夹。</p>
+    <select id="archiveSelect"></select>
+    <input id="archiveNew" type="text" placeholder="新建项目文件夹名称" hidden>
+    <div class="modal-actions end">
+      <button class="btn" data-close="archiveOverlay">取消</button>
+      <button class="btn primary" id="btnArchiveSave">归档</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="serviceEditorOverlay" hidden>
+  <div class="modal small-modal">
+    <div class="modal-head">
+      <h2 id="serviceEditorTitle">添加服务项目</h2>
+      <button class="close" data-close="serviceEditorOverlay" aria-label="关闭">×</button>
+    </div>
+    <p class="hint">命令支持 <code>$PORT</code> 占位符；端口占用时自动向后找空闲端口。</p>
+    <label class="field">名称<input id="svcName" type="text" placeholder="我的项目"></label>
+    <label class="field">项目目录<input id="svcPath" type="text" placeholder="/path/to/project"></label>
+    <label class="field">工作目录（可选）<input id="svcCwd" type="text" placeholder="默认同项目目录"></label>
+    <label class="field">启动命令<input id="svcCommand" type="text" placeholder="npm run dev -- --port $PORT"></label>
+    <label class="field">期望端口<input id="svcPort" type="number" min="1" max="65535" value="5173"></label>
+    <label class="field">类型<select id="svcKind">
+      <option value="node">Node.js</option>
+      <option value="python">Python</option>
+      <option value="static">静态站点</option>
+      <option value="custom">自定义</option>
+    </select></label>
+    <div class="modal-actions end">
+      <button class="btn" data-close="serviceEditorOverlay">取消</button>
+      <button class="btn primary" id="btnServiceSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="serviceScanOverlay" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2>扫描可启动项目</h2>
+      <button class="close" data-close="serviceScanOverlay" aria-label="关闭">×</button>
+    </div>
+    <div class="path-row">
+      <div class="path" id="svcBrowsePath">未选择目录</div>
+      <button class="btn small" id="btnSvcParent">上级</button>
+    </div>
+    <div class="dir-list" id="svcDirList"></div>
+    <div class="path-row">
+      <input id="svcScanInput" type="text" placeholder="或输入绝对路径">
+      <button class="btn small" id="btnSvcGo">进入</button>
+      <button class="btn small primary" id="btnSvcDetect">扫描此目录</button>
+    </div>
+    <label class="opt"><input type="checkbox" id="svcDeep" checked> 含子目录（最多 2 层）</label>
+    <div class="scan-result" id="svcScanResult">扫描结果会显示在这里。</div>
+    <div class="modal-actions end">
+      <button class="btn" data-close="serviceScanOverlay">取消</button>
+      <button class="btn" id="btnSvcImportAll">导入全部</button>
+      <button class="btn primary" id="btnSvcImport">导入选中项目</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="serviceLogOverlay" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="svcLogTitle">运行日志</h2>
+      <button class="close" data-close="serviceLogOverlay" aria-label="关闭">×</button>
+    </div>
+    <pre class="log-view" id="svcLogText"></pre>
+    <div class="modal-actions end">
+      <button class="btn" id="btnSvcLogRefresh">刷新</button>
+      <button class="btn primary" data-close="serviceLogOverlay">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="confirmOverlay" hidden>
+  <div class="modal small-modal">
+    <div class="modal-head">
+      <h2 id="confirmTitle">删除版本</h2>
+      <button class="close" data-close="confirmOverlay" aria-label="关闭">×</button>
+    </div>
+    <p class="hint" id="confirmText"></p>
+    <div class="modal-actions end">
+      <button class="btn" data-close="confirmOverlay">取消</button>
+      <button class="btn" id="confirmRemoveOnly">仅从清单移除（保留原文件）</button>
+      <button class="btn danger" id="confirmDeleteFile">同时删除本地文件</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="dirInput" webkitdirectory directory hidden>
+<input type="file" id="fileInput" accept=".html,.htm" multiple hidden>
+<div class="toast" id="toast" hidden></div>
+
+<script src="vendor/html2canvas.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

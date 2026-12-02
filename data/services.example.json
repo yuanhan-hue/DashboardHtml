@@ -1,0 +1,18 @@
+[
+  {
+    "name": "示例 Node 服务",
+    "path": "test-projects/demo-node-app",
+    "cwd": "test-projects/demo-node-app",
+    "command": "npm run dev",
+    "port": 5173,
+    "kind": "node"
+  },
+  {
+    "name": "示例静态站点",
+    "path": "test-projects/demo-static-site",
+    "cwd": "test-projects/demo-static-site",
+    "command": "python3 -m http.server $PORT",
+    "port": 5174,
+    "kind": "static"
+  }
+]

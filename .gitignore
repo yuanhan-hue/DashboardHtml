@@ -1,0 +1,21 @@
+# 本机服务配置（含个人端口与路径），clone 后由 server.js 自动生成
+data/services.json
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# 运行时与依赖
+*.log
+node_modules/
+__pycache__/
+.venv/
+venv/
+dist/
+build/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
