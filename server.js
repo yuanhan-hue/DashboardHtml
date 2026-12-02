@@ -17,6 +17,28 @@ const DATA_FILE = path.join(DATA_DIR, 'services.json');
 const IGNORE_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.venv', 'venv', '__pycache__', '.next', '.nuxt']);
 const PY = process.platform === 'win32' ? 'python' : 'python3';
 
+// 双击 .app / .bat 启动时，继承的 PATH 往往只有 /usr/bin:/bin，导致明明装了 node 却报“未检测到”。
+// 这里把 node 自身所在目录和常见安装位置补进 PATH，环境检测和服务启动都受益。
+(function healPath() {
+  const extra = new Set();
+  try { extra.add(path.dirname(process.execPath)); } catch (_) { /* noop */ }
+  if (process.platform === 'win32') {
+    if (process.env.ProgramFiles) extra.add(path.join(process.env.ProgramFiles, 'nodejs'));
+    if (process.env['ProgramFiles(x86)']) extra.add(path.join(process.env['ProgramFiles(x86)'], 'nodejs'));
+    if (process.env.LOCALAPPDATA) extra.add(path.join(process.env.LOCALAPPDATA, 'Programs', 'nodejs'));
+  } else {
+    ['/usr/local/bin', '/opt/homebrew/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin'].forEach((p) => extra.add(p));
+    const nvm = process.env.HOME ? path.join(process.env.HOME, '.nvm', 'versions', 'node') : '';
+    if (nvm && fs.existsSync(nvm)) {
+      try { fs.readdirSync(nvm).forEach((v) => extra.add(path.join(nvm, v, 'bin'))); } catch (_) { /* noop */ }
+    }
+  }
+  const cur = String(process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  const merged = [];
+  [...extra, ...cur].forEach((p) => { if (p && merged.indexOf(p) === -1) merged.push(p); });
+  process.env.PATH = merged.join(path.delimiter);
+})();
+
 // 目录存相对路径（相对本工具目录），让整个文件夹拷到别的电脑后仍可用
 function fromStored(list) {
   return list.map((s) => {
@@ -182,6 +204,13 @@ function environmentInfo() {
   const id = platformId();
   const guide = PLATFORM_GUIDES[id];
   const node = probeCommand('node', ['--version']);
+  // 兜底：服务本身就是 node 在跑，这就是 node 存在的最硬证据
+  if (!node.installed) {
+    node.installed = true;
+    node.command = process.execPath;
+    node.version = process.version;
+    node.error = '';
+  }
   const npm = probeCommand('npm', ['--version']);
   const python = probePython();
   const runtimes = { node, npm, python };
@@ -484,7 +513,11 @@ const server = http.createServer(async (req, res) => {
         '.jpg': 'image/jpeg',
         '.svg': 'image/svg+xml'
       };
-      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
+      res.writeHead(200, {
+        'Content-Type': mime[path.extname(file)] || 'application/octet-stream',
+        // 本地工具，避免改了前端却读到浏览器缓存
+        'Cache-Control': 'no-cache, must-revalidate'
+      });
       return fs.createReadStream(file).pipe(res);
     }
 

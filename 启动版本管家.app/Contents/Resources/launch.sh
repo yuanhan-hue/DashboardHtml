@@ -6,6 +6,9 @@ CONTENTS="$(cd "$(dirname "$0")/.." && pwd)"
 PROJECT_HOME="$(cd "$CONTENTS/../.." && pwd)"
 STATE_DIR="$HOME/Library/Application Support/HtmlVersionManager"
 
+# 双击启动时系统给的 PATH 很短，补上常见位置，避免子进程找不到 node/npm
+export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
+
 DEFAULT_PORT=8778
 PORT_CANDIDATES="8778 8779 8780 8781 8782"
 STARTED_PORT=""

@@ -344,7 +344,7 @@
         body: options.body ? JSON.stringify(options.body) : undefined
       });
     } catch (_) {
-      throw new Error('无法连接本地服务，请先运行 node server.js');
+      throw new Error('无法连接本地服务，请先双击启动图标把它启动起来');
     }
     let data = {};
     try { data = await res.json(); } catch (_) { /* keep empty */ }
@@ -356,31 +356,31 @@
     macos: {
       label: 'macOS',
       installNode: [
-        '打开 https://nodejs.org/ 下载 macOS LTS 安装包',
-        '或执行：brew install node',
-        '验证：node -v && npm -v'
+        '启动本工具：双击「启动版本管家.app」，不需要终端',
+        '若提示缺少 Node.js：用国内镜像 https://npmmirror.com/mirrors/node/latest/ 下载 macOS .pkg，双击安装',
+        '装完验证：node -v && npm -v'
       ],
       installPython: [
         '执行：brew install python',
         '或打开 https://www.python.org/downloads/macos/ 下载安装包',
         '验证：python3 --version'
       ],
-      startTool: 'cd 到 html-version-manager 目录后执行：node server.js',
+      startTool: '双击「启动版本管家.app」',
       notes: ['本工具自身无需 npm install', 'Node / Python 类项目按各自要求安装依赖']
     },
     windows: {
       label: 'Windows',
       installNode: [
-        '打开 https://nodejs.org/ 下载 Windows LTS 安装包（.msi）',
-        '安装时保持默认选项，确保加入 PATH',
-        '重新打开 PowerShell，验证：node -v && npm -v'
+        '启动本工具：双击 start-windows.bat，不需要终端',
+        '若提示缺少 Node.js：用国内镜像 https://npmmirror.com/mirrors/node/latest/ 下载 .msi，安装时保持默认选项',
+        '装完重新双击启动文件，验证：node -v && npm -v'
       ],
       installPython: [
         '打开 https://www.python.org/downloads/windows/ 下载安装包',
         '安装时必须勾选 Add Python to PATH',
         '重新打开 PowerShell，验证：python --version'
       ],
-      startTool: '进入 html-version-manager 目录后执行：node server.js',
+      startTool: '双击 start-windows.bat',
       notes: ['若提示“无法识别 node”，关闭并重新打开 PowerShell', '本工具自身无需 npm install']
     },
     linux: {
@@ -395,7 +395,7 @@
         'CentOS / RHEL：sudo dnf install python3',
         '验证：python3 --version'
       ],
-      startTool: 'cd 到 html-version-manager 目录后执行：node server.js',
+      startTool: '在项目目录执行：node server.js',
       notes: ['端口占用可用 HVM_PORT=8899 node server.js', '被管理项目按需安装自己的依赖']
     }
   };
@@ -509,8 +509,11 @@
       <h3>需要安装与配置的服务</h3>
       <table class="env-table"><thead><tr><th>组件</th><th>用途</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>
       <h3>启动本工具</h3>
-      <div class="cmd-row"><code>${esc(guide.startTool)}</code><button class="btn small" data-copy="${esc(guide.startTool)}">复制</button></div>
-      <p>启动后打开 <code>http://127.0.0.1:8778/</code>。后端只监听本机。端口占用时可换端口，例如 <code>HVM_PORT=8899 node server.js</code>（Windows PowerShell 用 <code>$env:HVM_PORT=8899; node server.js</code>）。</p>
+      <div class="start-tip">
+        <b>${esc(guide.startTool)}</b>
+        <span>不用开终端、不用敲命令，浏览器会自动打开页面。</span>
+      </div>
+      <p class="muted">进阶用法（一般不需要）：在项目目录执行 <code>node server.js</code>；端口被占用时用 <code>HVM_PORT=8899 node server.js</code>（Windows PowerShell：<code>$env:HVM_PORT=8899; node server.js</code>）。后端只监听本机。</p>
       <h3>Node.js 安装 / 检查（macOS 与 Windows 不同）</h3>
       <ul>${guide.installNode.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
       <h3>Python 安装 / 检查（macOS 与 Windows 不同）</h3>
@@ -563,7 +566,7 @@
     if (!el) return;
     el.textContent = apiOnline
       ? `本地服务：已连接 · ${services.length} 个项目`
-      : '本地服务：未启动（运行 node server.js）';
+      : '本地服务：未启动（双击启动图标）';
     el.className = 'service-state ' + (apiOnline ? 'ok' : 'off');
   }
 
@@ -574,8 +577,8 @@
     if (!apiOnline) {
       const g = currentGuide();
       box.innerHTML = `<div class="empty"><b>本地服务未启动（${esc(g.label)}）</b><br>
-        在 html-version-manager 目录执行：<code>${esc(g.startTool)}</code><br>
-        启动后打开 <code>http://127.0.0.1:8778/</code> 并点「刷新状态」。<br>
+        ${esc(g.startTool)}，浏览器会自动打开页面。<br>
+        然后回到这里点「刷新状态」。<br>
         原 HTML 版本管理功能不受影响。
         <div style="margin-top:10px"><button class="btn small" data-open-help>查看平台配置指引</button></div></div>`;
       return;

@@ -248,3 +248,14 @@ code { background: var(--surface); border: 1px solid var(--border); border-radiu
 .svc-hint { margin: 6px 0; padding: 7px 9px; border-radius: 5px; background: var(--surface-alt); color: var(--muted); font-size: 11px; }
 .cmd-row { display: flex; gap: 8px; align-items: center; margin: 4px 0; flex-wrap: wrap; }
 .cmd-row code { flex: 1; min-width: 160px; word-break: break-all; }
+
+/* 帮助面板：启动方式提示 */
+.start-tip {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 12px; margin: 6px 0 8px;
+  border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: 6px; background: var(--accent-soft);
+}
+.start-tip b { color: var(--accent); font-size: 14px; }
+.start-tip span { color: var(--muted, #5a6b7c); font-size: 12px; }
+.muted { color: var(--muted, #5a6b7c); font-size: 12px; line-height: 1.7; }
