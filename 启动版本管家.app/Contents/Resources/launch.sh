@@ -3,8 +3,8 @@
 # 用户双击图标即可：自动找项目、启动本地服务、打开浏览器。
 
 CONTENTS="$(cd "$(dirname "$0")/.." && pwd)"
-RES="$CONTENTS/Resources"
 PROJECT_HOME="$(cd "$CONTENTS/../.." && pwd)"
+STATE_DIR="$HOME/Library/Application Support/HtmlVersionManager"
 
 DEFAULT_PORT=8778
 PORT_CANDIDATES="8778 8779 8780 8781 8782"
@@ -38,7 +38,7 @@ find_node() {
 }
 
 resolve_project() {
-  local saved="$RES/project-path.txt" p i=0
+  local saved="$STATE_DIR/project-path.txt" p i=0
 
   if [ -f "$PROJECT_HOME/server.js" ]; then echo "$PROJECT_HOME"; return 0; fi
 
@@ -60,6 +60,7 @@ resolve_project() {
     [ -z "$p" ] && return 1
     p="${p%/}"
     if [ -f "$p/server.js" ]; then
+      mkdir -p "$STATE_DIR" 2>/dev/null
       printf '%s' "$p" > "$saved" 2>/dev/null
       echo "$p"; return 0
     fi
