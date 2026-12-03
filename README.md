@@ -113,9 +113,16 @@ showcase.html?demo=dialog        打开对话框
 这套页面的设计令牌（颜色、字号、圆角、阴影）都在 `showcase.css` 顶部的 `:root` 里，
 改一处全站生效。
 
+## 七、深浅色
+
+主界面右上角那个圆形按钮切换深浅色，选择会被记住。没手动选过时，跟随系统的外观设置。
+
+配色是设计系统里「优化后」那一套：内容区 `#f2f2f7`、卡片纯白、强调色 `#007aff`，
+深色下背景纯黑、卡片 `#1c1c1e`。所有颜色都走语义令牌，改令牌即改全局。
+
 ---
 
-## 七、给维护者
+## 八、给维护者
 
 ### 命令行启动
 
@@ -131,11 +138,12 @@ npm start                 # 同上
 
 ```
 server.js              本地服务 + API + 静态托管
-index.html / app.js / styles.css
+index.html / app.js / styles.css        主界面（配色与设计系统一致）
 showcase.html / showcase.css / showcase.js   设计系统演示页
 启动版本管家.app        Mac 一键启动（内部调用 launch.sh）
 start-windows.bat       Windows 一键启动
 start-mac.command       Mac 备用启动（会开终端，能看到日志）
+start-linux.sh          Linux 一键启动
 data/services.json      本机服务配置（已 gitignore）
 data/services.example.json
 vendor/html2canvas.min.js

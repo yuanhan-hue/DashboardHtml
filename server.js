@@ -99,16 +99,16 @@ const PLATFORM_GUIDES = {
   macos: {
     label: 'macOS',
     installNode: [
-      '推荐安装 Node.js LTS：打开 https://nodejs.org/ 下载 macOS 安装包',
-      '或用 Homebrew：brew install node',
-      '验证：node -v && npm -v'
+      '启动本工具：双击「启动版本管家.app」，不需要终端',
+      '若提示缺少 Node.js：用国内镜像 https://npmmirror.com/mirrors/node/latest/ 下载 macOS .pkg，双击安装',
+      '装完验证：node -v && npm -v'
     ],
     installPython: [
-      '推荐：brew install python',
-      '或打开 https://www.python.org/downloads/macos/ 下载安装包',
+      'macOS 通常自带 python3，先在终端执行 python3 --version 确认',
+      '若确实没有：打开 https://www.python.org/downloads/macos/ 下载安装包',
       '验证：python3 --version'
     ],
-    startTool: 'cd 到 html-version-manager 目录后执行：node server.js',
+    startTool: '双击「启动版本管家.app」',
     notes: [
       '本工具只需 Node.js，不需要 npm install 安装自身依赖',
       'Node / Python 类项目按各项目要求安装依赖：Node 用 npm install，Python 用 pip install -r requirements.txt'
@@ -117,16 +117,16 @@ const PLATFORM_GUIDES = {
   windows: {
     label: 'Windows',
     installNode: [
-      '打开 https://nodejs.org/ 下载 Windows LTS 安装包（.msi）',
-      '安装时保持默认选项，确保加入 PATH',
-      '重新打开 PowerShell，验证：node -v && npm -v'
+      '启动本工具：双击 start-windows.bat，不需要终端',
+      '若提示缺少 Node.js：用国内镜像 https://npmmirror.com/mirrors/node/latest/ 下载 .msi，安装时保持默认选项',
+      '装完重新双击启动文件，验证：node -v && npm -v'
     ],
     installPython: [
       '打开 https://www.python.org/downloads/windows/ 下载安装包',
       '安装时必须勾选 Add Python to PATH',
       '重新打开 PowerShell，验证：python --version'
     ],
-    startTool: '进入 html-version-manager 目录后执行：node server.js',
+    startTool: '双击 start-windows.bat',
     notes: [
       '若提示“无法识别 node”，关闭并重新打开 PowerShell，或检查 PATH',
       '本工具自身无需 npm install；被管理项目按需安装依赖'
@@ -144,7 +144,7 @@ const PLATFORM_GUIDES = {
       'CentOS / RHEL：sudo dnf install python3',
       '验证：python3 --version'
     ],
-    startTool: 'cd 到 html-version-manager 目录后执行：node server.js',
+    startTool: '在项目目录执行：./start-linux.sh（或 node server.js）',
     notes: [
       '端口被占用可用 HVM_PORT=8899 node server.js',
       '被管理项目按需安装自己的依赖'

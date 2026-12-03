@@ -4,6 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HTML 版本管理器</title>
+<script>
+/* 主题要在样式表之前定下来，否则首屏会先白一下再变黑 */
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('hvm-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') {
+    t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -38,6 +49,7 @@
         </div>
         <button class="btn" id="btnShowcase" title="设计系统 · 组件与规范演示">设计系统</button>
         <button class="btn" id="btnHelp" title="帮助与环境配置">帮助</button>
+        <button class="icon-btn" id="btnTheme" title="切换深浅色" aria-label="切换深浅色">◐</button>
       </div>
     </header>
 

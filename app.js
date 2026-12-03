@@ -395,7 +395,7 @@
         'CentOS / RHEL：sudo dnf install python3',
         '验证：python3 --version'
       ],
-      startTool: '在项目目录执行：node server.js',
+      startTool: '在项目目录执行：./start-linux.sh（或 node server.js）',
       notes: ['端口占用可用 HVM_PORT=8899 node server.js', '被管理项目按需安装自己的依赖']
     }
   };
@@ -748,19 +748,24 @@
     $('pvFav').textContent = r.favorite ? '取消收藏' : '收藏';
     $('pvFav').classList.toggle('on', !!r.favorite);
     $('previewOverlay').hidden = false;
-    $('pvFrame').srcdoc = '<p style="font:13px sans-serif;color:#777;padding:12px">加载中…</p>';
+    $('pvFrame').srcdoc = '<p style="font:13px -apple-system,sans-serif;color:#8a8a8e;padding:14px">加载中…</p>';
     readSource(r).then((html) => { if (currentId === id) $('pvFrame').srcdoc = html; }).catch((e) => toast(e.message));
   }
 
   function openingLoaderHtml() {
     return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>正在打开…</title><style>' +
-      'html,body{margin:0;height:100%;display:grid;place-items:center;background:#f5f4ef;color:#2c2c2a;' +
-      'font:14px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}' +
+      ':root{color-scheme:light dark;--bg:#f2f2f7;--label:#000;--label2:rgba(60,60,67,.62);' +
+      '--track:rgba(60,60,67,.18);--accent:#007aff}' +
+      '@media (prefers-color-scheme:dark){:root{--bg:#000;--label:#fff;--label2:rgba(235,235,245,.6);' +
+      '--track:rgba(84,84,88,.65);--accent:#0a84ff}}' +
+      'html,body{margin:0;height:100%;display:grid;place-items:center;background:var(--bg);color:var(--label);' +
+      'font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif}' +
       '.box{text-align:center}' +
-      '.spin{width:38px;height:38px;margin:0 auto 14px;border:3px solid #d8d5cb;border-top-color:#3b74b8;' +
+      '.spin{width:36px;height:36px;margin:0 auto 14px;border:3px solid var(--track);border-top-color:var(--accent);' +
       'border-radius:50%;animation:sp .75s linear infinite}' +
       '@keyframes sp{to{transform:rotate(360deg)}}' +
-      'p{margin:0;color:#777}' +
+      'p{margin:0;color:var(--label2)}' +
+      '@media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}' +
       '</style></head><body><div class="box"><div class="spin"></div><p>正在打开 HTML 版本…</p></div></body></html>';
   }
 
@@ -1093,6 +1098,25 @@
     $('btnHelp').onclick = openHelp;
     var showcaseBtn = $('btnShowcase');
     if (showcaseBtn) showcaseBtn.onclick = function () { window.open('showcase.html', '_blank'); };
+
+    // 深浅色切换：跟系统走，但手动选过就记住
+    var themeBtn = $('btnTheme');
+    var syncThemeIcon = function () {
+      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (themeBtn) {
+        themeBtn.textContent = dark ? '☾' : '☀';
+        themeBtn.title = dark ? '当前深色，点击切到浅色' : '当前浅色，点击切到深色';
+      }
+    };
+    syncThemeIcon();
+    if (themeBtn) {
+      themeBtn.onclick = function () {
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('hvm-theme', next); } catch (e) { /* 无痕模式下忽略 */ }
+        syncThemeIcon();
+      };
+    }
     $('projectList').addEventListener('click', (e) => {
       const b = e.target.closest('[data-project]');
       if (!b) return;
