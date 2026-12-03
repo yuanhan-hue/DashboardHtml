@@ -1091,6 +1091,8 @@
       render();
     });
     $('btnHelp').onclick = openHelp;
+    var showcaseBtn = $('btnShowcase');
+    if (showcaseBtn) showcaseBtn.onclick = function () { window.open('showcase.html', '_blank'); };
     $('projectList').addEventListener('click', (e) => {
       const b = e.target.closest('[data-project]');
       if (!b) return;

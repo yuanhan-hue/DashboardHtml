@@ -90,7 +90,32 @@ Windows：右键 `start-windows.bat` → 以管理员身份运行试一次。
 
 ---
 
-## 六、给维护者
+## 六、设计系统演示页
+
+主界面右上角的 **设计系统** 按钮会打开 `showcase.html`，也可以在浏览器直接访问
+<http://127.0.0.1:8778/showcase.html>。
+
+这是一个按 Apple Human Interface Guidelines 做的组件与规范演示，包含：
+
+- 顶部导航、Hero、字体层级、语义色板、按钮、卡片、输入框、弹窗、菜单、开关、图标、反馈
+- 右上角 **优化前 / 优化后** 一键切换：同一套组件、两套皮肤，直接对比差异
+- 右下角月亮按钮切换深浅色（也可按 `d` 键）
+- 所有组件真实可交互，点色块可复制色值
+
+想让别人直接看到某个状态，可以在链接后加参数：
+
+```
+showcase.html?skin=before        优化前
+showcase.html?skin=after&theme=dark   优化后 + 深色
+showcase.html?demo=dialog        打开对话框
+```
+
+这套页面的设计令牌（颜色、字号、圆角、阴影）都在 `showcase.css` 顶部的 `:root` 里，
+改一处全站生效。
+
+---
+
+## 七、给维护者
 
 ### 命令行启动
 
@@ -107,6 +132,7 @@ npm start                 # 同上
 ```
 server.js              本地服务 + API + 静态托管
 index.html / app.js / styles.css
+showcase.html / showcase.css / showcase.js   设计系统演示页
 启动版本管家.app        Mac 一键启动（内部调用 launch.sh）
 start-windows.bat       Windows 一键启动
 start-mac.command       Mac 备用启动（会开终端，能看到日志）

@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-skin="after">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设计系统 · HTML 版本库</title>
+<meta name="description" content="按 Apple Human Interface Guidelines 构建的界面设计系统，支持深浅色与优化前后对比。">
+<link rel="stylesheet" href="showcase.css">
+</head>
+<body>
+
+<!-- ===== 图标库 ===== -->
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <g id="i-base" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></g>
+  </defs>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4"/><path d="M5 19h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l2.4 5.2 5.6.7-4.1 3.9 1.1 5.5L12 16.6 7 19.3l1.1-5.5L4 9.9l5.6-.7L12 4z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 12h10l1-12"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M4.2 7.5l2.2 1.3M17.6 15.2l2.2 1.3M4.2 16.5l2.2-1.3M17.6 8.8l2.2-1.3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M8 5.5l11 6.5-11 6.5v-13z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0013.5 4H5.5A1.5 1.5 0 004 5.5v8A1.5 1.5 0 005.5 15"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3l9-16z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="4" rx="1.2"/><path d="M5 8.5V19a1 1 0 001 1h12a1 1 0 001-1V8.5"/><path d="M10 12.5h4"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9m0 0l-4 4m4-4l4 4"/><path d="M5 5h14"/></symbol>
+</svg>
+
+<!-- ===== 顶部导航 ===== -->
+<header class="nav">
+  <div class="nav__brand">
+    <span class="nav__mark">版</span>
+    <span>版本库 · 设计系统</span>
+  </div>
+  <nav class="nav__links" aria-label="章节导航">
+    <button class="nav__link" data-nav="basics">基础</button>
+    <button class="nav__link" data-nav="type">排版</button>
+    <button class="nav__link" data-nav="color">颜色</button>
+    <button class="nav__link" data-nav="buttons">按钮</button>
+    <button class="nav__link" data-nav="cards">卡片</button>
+    <button class="nav__link" data-nav="forms">表单</button>
+    <button class="nav__link" data-nav="overlays">浮层</button>
+    <button class="nav__link" data-nav="icons">图标</button>
+  </nav>
+  <div class="nav__spacer"></div>
+  <div class="nav__tools">
+    <div class="segmented" id="skinSwitch" role="tablist" aria-label="优化前后对比">
+      <span class="segmented__thumb" aria-hidden="true"></span>
+      <button role="tab" aria-selected="false" data-skin="before">优化前</button>
+      <button role="tab" aria-selected="true" data-skin="after">优化后</button>
+    </div>
+    <button class="icon-btn" id="themeBtn" aria-label="切换深浅色外观" title="切换深浅色外观">
+      <svg><use href="#i-moon"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- ===== Hero ===== -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero__inner">
+        <div>
+          <span class="hero__badge"><span class="dot"></span>遵循 Apple Human Interface Guidelines</span>
+          <h1>让每个版本<br>都有<em>体面</em>的样子</h1>
+          <p class="hero__lede">
+            一套为 HTML 版本管理器重建的界面语言。克制的颜色、清晰的层级、
+            恰到好处的圆角与阴影 —— 所有组件都能真实操作。
+          </p>
+          <div class="hero__actions">
+            <button class="btn btn--filled btn--lg" data-demo="sheet">
+              <svg><use href="#i-download"/></svg>开始体验
+            </button>
+            <button class="btn btn--bordered btn--lg" data-demo="dialog">
+              <svg><use href="#i-info"/></svg>查看说明
+            </button>
+          </div>
+          <div class="hero__meta">
+            <div><b>24</b>组件</div>
+            <div><b>2</b>套皮肤</div>
+            <div><b>AA</b>对比度</div>
+          </div>
+        </div>
+
+        <div class="hero__stage" aria-hidden="true">
+          <article class="card card--interactive card--a" style="--c1:#d8e6f8;--c2:#b6d2f0">
+            <div class="card__cover">
+              <div class="art"></div>
+              <span class="label">v3</span>
+            </div>
+            <div class="card__body">
+              <div class="card__title">数据看板</div>
+              <div class="card__meta">v3 · 2 小时前</div>
+            </div>
+          </article>
+          <article class="card card--interactive card--b" style="--c1:#e2e0fb;--c2:#c5c1f4">
+            <div class="card__cover">
+              <div class="art"></div>
+              <span class="label">v2</span>
+            </div>
+            <div class="card__body">
+              <div class="card__title">项目周报</div>
+              <div class="card__meta">v2 · 昨天</div>
+            </div>
+          </article>
+          <article class="card card--interactive card--c" style="--c1:#d6f0e6;--c2:#b2e2d2">
+            <div class="card__cover">
+              <div class="art"></div>
+              <span class="label">v1</span>
+            </div>
+            <div class="card__body">
+              <div class="card__title">登录页原型</div>
+              <div class="card__meta">v1 · 3 天前</div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 基础 ===== -->
+  <section class="section" id="basics">
+    <div class="wrap">
+      <header class="section__head">
+        <div class="section__eyebrow">Foundations</div>
+        <h2 class="section__title">间距、圆角与层次</h2>
+        <p class="section__lede">
+          所有尺寸来自 4pt 网格。圆角只有五档，阴影只有三级 —— 限制选择，界面才会一致。
+        </p>
+      </header>
+
+      <div class="grid grid--3">
+        <div class="panel">
+          <div class="panel__title">间距阶梯</div>
+          <div class="scale">
+            <div class="scale__bar" style="width:16px;height:24px"><span>4</span></div>
+            <div class="scale__bar" style="width:22px;height:36px"><span>8</span></div>
+            <div class="scale__bar" style="width:28px;height:48px"><span>12</span></div>
+            <div class="scale__bar" style="width:34px;height:60px"><span>16</span></div>
+            <div class="scale__bar" style="width:40px;height:72px"><span>24</span></div>
+            <div class="scale__bar" style="width:46px;height:84px"><span>32</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">圆角</div>
+          <div class="row" style="align-items:flex-end">
+            <div style="text-align:center">
+              <div style="width:44px;height:44px;background:var(--fill-strong);border-radius:var(--r-xs)"></div>
+              <div style="font-size:var(--fs-caption2);color:var(--label-3);margin-top:6px">6</div>
+            </div>
+            <div style="text-align:center">
+              <div style="width:44px;height:44px;background:var(--fill-strong);border-radius:var(--r-sm)"></div>
+              <div style="font-size:var(--fs-caption2);color:var(--label-3);margin-top:6px">10</div>
+            </div>
+            <div style="text-align:center">
+              <div style="width:44px;height:44px;background:var(--fill-strong);border-radius:var(--r-md)"></div>
+              <div style="font-size:var(--fs-caption2);color:var(--label-3);margin-top:6px">14</div>
+            </div>
+            <div style="text-align:center">
+              <div style="width:44px;height:44px;background:var(--fill-strong);border-radius:var(--r-lg)"></div>
+              <div style="font-size:var(--fs-caption2);color:var(--label-3);margin-top:6px">20</div>
+            </div>
+            <div style="text-align:center">
+              <div style="width:44px;height:44px;background:var(--fill-strong);border-radius:var(--r-pill)"></div>
+              <div style="font-size:var(--fs-caption2);color:var(--label-3);margin-top:6px">∞</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">阴影层级</div>
+          <div class="row" style="gap:14px">
+            <div style="width:52px;height:52px;background:var(--bg-elevated);border:var(--hairline) solid var(--separator);border-radius:var(--r-md);box-shadow:var(--shadow-1)"></div>
+            <div style="width:52px;height:52px;background:var(--bg-elevated);border:var(--hairline) solid var(--separator);border-radius:var(--r-md);box-shadow:var(--shadow-2)"></div>
+            <div style="width:52px;height:52px;background:var(--bg-elevated);border:var(--hairline) solid var(--separator);border-radius:var(--r-md);box-shadow:var(--shadow-3)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 排版 ===== -->
+  <section class="section" id="type">
+    <div class="wrap">
+      <header class="section__head">
+        <div class="section__eyebrow">Typography</div>
+        <h2 class="section__title">字体层级</h2>
+        <p class="section__lede">
+          只用一套系统字体，靠字号、字重、颜色三层区分层级。正文 16px，最小 11px。
+        </p>
+      </header>
+
+      <div class="panel">
+        <div class="type-row">
+          <div class="type-row__spec">Large Title<br>34 / 700</div>
+          <div class="type-row__demo" style="font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-0.03em">版本管理，一目了然</div>
+        </div>
+        <div class="type-row">
+          <div class="type-row__spec">Title 1<br>28 / 700</div>
+          <div class="type-row__demo" style="font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-0.022em">全部版本</div>
+        </div>
+        <div class="type-row">
+          <div class="type-row__spec">Title 2<br>22 / 700</div>
+          <div class="type-row__demo" style="font-size:22px;line-height:1.27;font-weight:700;letter-spacing:-0.018em">数据看板 v3</div>
+        </div>
+        <div class="type-row">
+          <div class="type-row__spec">Headline<br>17 / 600</div>
+          <div class="type-row__demo" style="font-size:17px;line-height:1.3;font-weight:600">今日新增 12 个版本</div>
+        </div>
+        <div class="type-row">
+          <div class="type-row__spec">Body<br>16 / 400</div>
+          <div class="type-row__demo" style="font-size:16px;line-height:1.55">把 AI 生成的各个 HTML 版本收进一个页面管理，看封面、搜标题、一键打开。</div>
+        </div>
+        <div class="type-row">
+          <div class="type-row__spec">Callout<br>15 / 400</div>
+          <div class="type-row__demo" style="font-size:15px;line-height:1.5;color:var(--label-2)">支持按项目、版本、状态组合筛选。</div>
+        </div>
+        <div class="type-row">
+          <div class="type-row__spec">Footnote<br>13 / 400</div>
+          <div class="type-row__demo" style="font-size:13px;line-height:1.5;color:var(--label-2)">最后更新于 2026-12-03 20:11</div>
+        </div>
+        <div class="type-row">
+          <div class="type-row__spec">Caption<br>12 / 500</div>
+          <div class="type-row__demo" style="font-size:12px;line-height:1.4;font-weight:500;color:var(--label-3);text-transform:uppercase;letter-spacing:0.06em">Metadata</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 颜色 ===== -->
+  <section class="section" id="color">
+    <div class="wrap">
+      <header class="section__head">
+        <div class="section__eyebrow">Color</div>
+        <h2 class="section__title">语义色，而不是色号</h2>
+        <p class="section__lede">
+          颜色按用途命名：label 是文字，fill 是容器，separator 是分隔线。切换深浅色时它们自动改变，组件不需要知道具体色值。点任意色块复制。
+        </p>
+      </header>
+
+      <div class="swatches" id="swatches">
+        <button class="swatch" data-copy="label"><span class="swatch__chip" style="--c:var(--label)"></span><span class="swatch__body"><span class="swatch__name">Label</span><br><span class="swatch__val">主文字</span></span></button>
+        <button class="swatch" data-copy="label-2"><span class="swatch__chip" style="--c:var(--label-2)"></span><span class="swatch__body"><span class="swatch__name">Label 2</span><br><span class="swatch__val">次要文字</span></span></button>
+        <button class="swatch" data-copy="label-3"><span class="swatch__chip" style="--c:var(--label-3)"></span><span class="swatch__body"><span class="swatch__name">Label 3</span><br><span class="swatch__val">占位 / 辅助</span></span></button>
+        <button class="swatch" data-copy="separator"><span class="swatch__chip" style="--c:var(--separator)"></span><span class="swatch__body"><span class="swatch__name">Separator</span><br><span class="swatch__val">分隔线</span></span></button>
+        <button class="swatch" data-copy="fill"><span class="swatch__chip" style="--c:var(--fill)"></span><span class="swatch__body"><span class="swatch__name">Fill</span><br><span class="swatch__val">容器填充</span></span></button>
+        <button class="swatch" data-copy="blue"><span class="swatch__chip" style="--c:var(--blue)"></span><span class="swatch__body"><span class="swatch__name">Blue</span><br><span class="swatch__val">强调 / 主操作</span></span></button>
+        <button class="swatch" data-copy="green"><span class="swatch__chip" style="--c:var(--green)"></span><span class="swatch__body"><span class="swatch__name">Green</span><br><span class="swatch__val">成功 / 运行中</span></span></button>
+        <button class="swatch" data-copy="orange"><span class="swatch__chip" style="--c:var(--orange)"></span><span class="swatch__body"><span class="swatch__name">Orange</span><br><span class="swatch__val">警告</span></span></button>
+        <button class="swatch" data-copy="red"><span class="swatch__chip" style="--c:var(--red)"></span><span class="swatch__body"><span class="swatch__name">Red</span><br><span class="swatch__val">危险 / 失败</span></span></button>
+        <button class="swatch" data-copy="purple"><span class="swatch__chip" style="--c:var(--purple)"></span><span class="swatch__body"><span class="swatch__name">Purple</span><br><span class="swatch__val">强调 / 标记</span></span></button>
+        <button class="swatch" data-copy="indigo"><span class="swatch__chip" style="--c:var(--indigo)"></span><span class="swatch__body"><span class="swatch__name">Indigo</span><br><span class="swatch__val">渐变端点</span></span></button>
+        <button class="swatch" data-copy="teal"><span class="swatch__chip" style="--c:var(--teal)"></span><span class="swatch__body"><span class="swatch__name">Teal</span><br><span class="swatch__val">信息</span></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 按钮 ===== -->
+  <section class="section" id="buttons">
+    <div class="wrap">
+      <header class="section__head">
+        <div class="section__eyebrow">Buttons</div>
+        <h2 class="section__title">一屏之内，只有一个主按钮</h2>
+        <p class="section__lede">
+          填充色只留给最重要的那个操作，其余用淡色、灰色或纯文字。点击试试，每种都有按压反馈。
+        </p>
+      </header>
+
+      <div class="grid grid--2">
+        <div class="panel">
+          <div class="panel__title">样式</div>
+          <div class="stack">
+            <div class="row">
+              <button class="btn btn--filled">保存更改</button>
+              <button class="btn btn--tinted">次要操作</button>
+              <button class="btn btn--gray">普通按钮</button>
+            </div>
+            <div class="row">
+              <button class="btn btn--plain">纯文字</button>
+              <button class="btn btn--bordered">描边按钮</button>
+              <button class="btn btn--destructive">删除版本</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">尺寸与状态</div>
+          <div class="stack">
+            <div class="row">
+              <button class="btn btn--filled btn--lg">大号按钮</button>
+              <button class="btn btn--filled">默认</button>
+              <button class="btn btn--filled btn--sm">小号</button>
+            </div>
+            <div class="row">
+              <button class="btn btn--filled" data-loading>加载中</button>
+              <button class="btn btn--gray" disabled>已禁用</button>
+              <button class="btn btn--tinted"><svg><use href="#i-plus"/></svg>带图标</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <div class="panel__title">图标按钮与工具组</div>
+        <div class="row">
+          <div class="tooltip">
+            <button class="icon-btn" aria-label="搜索"><svg><use href="#i-search"/></svg></button>
+            <span class="tooltip__bubble">搜索</span>
+          </div>
+          <div class="tooltip">
+            <button class="icon-btn" aria-label="网格视图"><svg><use href="#i-grid"/></svg></button>
+            <span class="tooltip__bubble">网格</span>
+          </div>
+          <div class="tooltip">
+            <button class="icon-btn" aria-label="列表视图"><svg><use href="#i-list"/></svg></button>
+            <span class="tooltip__bubble">列表</span>
+          </div>
+          <div class="tooltip">
+            <button class="icon-btn" aria-label="设置"><svg><use href="#i-gear"/></svg></button>
+            <span class="tooltip__bubble">设置</span>
+          </div>
+          <div style="width:1px;height:24px;background:var(--separator);margin:0 4px"></div>
+          <div class="segmented" id="viewSeg" role="tablist" aria-label="视图切换">
+            <span class="segmented__thumb" aria-hidden="true"></span>
+            <button role="tab" aria-selected="true">网格</button>
+            <button role="tab" aria-selected="false">列表</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 卡片 ===== -->
+  <section class="section" id="cards">
+    <div class="wrap">
+      <header class="section__head">
+        <div class="section__eyebrow">Cards</div>
+        <h2 class="section__title">卡片承载版本</h2>
+        <p class="section__lede">
+          封面占主位，标题与元信息压到两行。悬停上浮 3px、阴影加深一级 —— 动效只用来确认交互，不表演。
+        </p>
+      </header>
+
+      <div class="grid grid--cards">
+        <article class="card card--interactive" data-demo="toast" style="--c1:#d8e6f8;--c2:#b6d2f0">
+          <div class="card__cover">
+            <div class="art"></div>
+            <span class="label">v3</span>
+          </div>
+          <div class="card__body">
+            <div class="card__title">数据看板 <span class="badge badge--green">最新</span></div>
+            <div class="card__meta">product-dashboard · 2 小时前</div>
+          </div>
+          <div class="card__foot">
+            <button class="btn btn--tinted btn--sm"><svg><use href="#i-play"/></svg>打开</button>
+            <span class="spacer"></span>
+            <button class="icon-btn" style="width:28px;height:28px" aria-label="收藏"><svg style="width:14px;height:14px"><use href="#i-star"/></svg></button>
+            <button class="icon-btn" style="width:28px;height:28px" aria-label="更多"><svg style="width:14px;height:14px"><use href="#i-more"/></svg></button>
+          </div>
+        </article>
+
+        <article class="card card--interactive" data-demo="toast" style="--c1:#e2e0fb;--c2:#c5c1f4">
+          <div class="card__cover">
+            <div class="art"></div>
+            <span class="label">v2</span>
+          </div>
+          <div class="card__body">
+            <div class="card__title">项目周报</div>
+            <div class="card__meta">weekly-report · 昨天</div>
+          </div>
+          <div class="card__foot">
+            <button class="btn btn--tinted btn--sm"><svg><use href="#i-play"/></svg>打开</button>
+            <span class="spacer"></span>
+            <button class="icon-btn" style="width:28px;height:28px" aria-label="收藏"><svg style="width:14px;height:14px"><use href="#i-star"/></svg></button>
+            <button class="icon-btn" style="width:28px;height:28px" aria-label="更多"><svg style="width:14px;height:14px"><use href="#i-more"/></svg></button>
+          </div>
+        </article>
+
+        <article class="card card--interactive" data-demo="toast" style="--c1:#d6f0e6;--c2:#b2e2d2">
+          <div class="card__cover">
+            <div class="art"></div>
+            <span class="label">v1</span>
+          </div>
+          <div class="card__body">
+            <div class="card__title">登录页原型</div>
+            <div class="card__meta">auth-flow · 3 天前</div>
+          </div>
+          <div class="card__foot">
+            <button class="btn btn--tinted btn--sm"><svg><use href="#i-play"/></svg>打开</button>
+            <span class="spacer"></span>
+            <button class="icon-btn" style="width:28px;height:28px" aria-label="收藏"><svg style="width:14px;height:14px"><use href="#i-star"/></svg></button>
+            <button class="icon-btn" style="width:28px;height:28px" aria-label="更多"><svg style="width:14px;height:14px"><use href="#i-more"/></svg></button>
+          </div>
+        </article>
+
+        <article class="card" style="--c1:#f7e2cf;--c2:#eecba8">
+          <div class="card__cover">
+            <div class="art"></div>
+            <span class="label">v1</span>
+          </div>
+          <div class="card__body">
+            <div class="card__title">数据看板 <span class="badge badge--orange">隐藏</span></div>
+            <div class="card__meta">product-dashboard · 5 天前</div>
+          </div>
+          <div class="card__foot">
+            <button class="btn btn--gray btn--sm">已归档</button>
+          </div>
+        </article>
+      </div>
+
+      <div class="grid grid--3" style="margin-top:16px">
+        <div class="stat">
+          <div class="stat__label">版本总数</div>
+          <div class="stat__value">128</div>
+          <div class="stat__delta">本周 +12</div>
+        </div>
+        <div class="stat">
+          <div class="stat__label">项目数</div>
+          <div class="stat__value">9</div>
+          <div class="stat__delta" style="color:var(--label-2)">覆盖 4 个团队</div>
+        </div>
+        <div class="stat">
+          <div class="stat__label">存储占用</div>
+          <div class="stat__value">46<span style="font-size:16px;color:var(--label-2)"> MB</span></div>
+          <div class="stat__delta" style="color:var(--label-2)">上限 500 MB</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 表单 ===== -->
+  <section class="section" id="forms">
+    <div class="wrap">
+      <header class="section__head">
+        <div class="section__eyebrow">Controls</div>
+        <h2 class="section__title">输入、开关与选择</h2>
+        <p class="section__lede">
+          输入框聚焦时给一圈 4px 的淡色光晕，开关用真实状态而不是像素位移。所有控件都能用键盘操作。
+        </p>
+      </header>
+
+      <div class="grid grid--2">
+        <div class="panel">
+          <div class="panel__title">输入框</div>
+          <div class="stack">
+            <label class="field">
+              <span class="field__label">项目名称</span>
+              <span class="input">
+                <svg><use href="#i-folder"/></svg>
+                <input type="text" placeholder="例如：产品官网" value="数据看板">
+              </span>
+              <span class="field__hint">会显示在卡片标签上</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label">搜索</span>
+              <span class="input">
+                <svg><use href="#i-search"/></svg>
+                <input type="search" placeholder="搜索名称或路径" data-search>
+              </span>
+            </label>
+
+            <label class="field">
+              <span class="field__label">版本号</span>
+              <span class="input input--err">
+                <input type="text" value="v3-最终版-真的最终" data-validate>
+              </span>
+              <span class="field__hint err">版本号只能用字母、数字和 - _</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label">备注</span>
+              <span class="input input--area">
+                <textarea placeholder="记录这次改了什么地方…"></textarea>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">开关与选择</div>
+          <div class="stack">
+            <div class="row" style="justify-content:space-between">
+              <span>自动生成封面</span>
+              <button class="switch" role="switch" aria-checked="true" aria-label="自动生成封面"></button>
+            </div>
+            <div class="row" style="justify-content:space-between">
+              <span>按时间倒序排列</span>
+              <button class="switch" role="switch" aria-checked="true" aria-label="按时间倒序排列"></button>
+            </div>
+            <div class="row" style="justify-content:space-between">
+              <span>跳过已隐藏版本</span>
+              <button class="switch" role="switch" aria-checked="false" aria-label="跳过已隐藏版本"></button>
+            </div>
+
+            <div class="divider"></div>
+
+            <label class="check">
+              <input type="checkbox" checked>
+              <span class="check__box"><svg><use href="#i-check"/></svg></span>
+              <span>扫描时推断项目名</span>
+            </label>
+            <label class="check">
+              <input type="checkbox">
+              <span class="check__box"><svg><use href="#i-check"/></svg></span>
+              <span>同时删除本地文件</span>
+            </label>
+
+            <div class="row" style="gap:20px">
+              <label class="check radio">
+                <input type="radio" name="sort" checked>
+                <span class="check__box"></span>
+                <span>最新生成</span>
+              </label>
+              <label class="check radio">
+                <input type="radio" name="sort">
+                <span class="check__box"></span>
+                <span>按名称</span>
+              </label>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="row" style="gap:14px">
+              <input class="slider" type="range" min="0" max="100" value="62" aria-label="封面质量">
+              <span style="font-size:var(--fs-footnote);color:var(--label-2);font-variant-numeric:tabular-nums" data-slider-out>62%</span>
+            </div>
+
+            <div class="row" style="justify-content:space-between">
+              <span>每页显示</span>
+              <span class="stepper">
+                <button data-step="-1" aria-label="减少">−</button>
+                <span class="stepper__val" data-stepper>24</span>
+                <button data-step="1" aria-label="增加">+</button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 浮层 ===== -->
+  <section class="section" id="overlays">
+    <div class="wrap">
+      <header class="section__head">
+        <div class="section__eyebrow">Overlays</div>
+        <h2 class="section__title">菜单与弹窗</h2>
+        <p class="section__lede">
+          浮层是唯一允许使用毛玻璃的地方 —— 它们浮在内容之上，模糊能表达这层关系。内容本身永远不用模糊。
+        </p>
+      </header>
+
+      <div class="grid grid--3">
+        <div class="panel">
+          <div class="panel__title">下拉菜单</div>
+          <div class="popover-host">
+            <button class="btn btn--gray" id="menuBtn" aria-haspopup="menu" aria-expanded="false">
+              <svg><use href="#i-archive"/></svg>归档到…
+              <svg style="width:12px;height:12px"><use href="#i-chevron-down"/></svg>
+            </button>
+            <div class="popover" id="menuPop" role="menu" style="top:calc(100% + 8px);left:0">
+              <div class="menu">
+                <div class="menu__label">项目文件夹</div>
+                <button class="menu__item" role="menuitem"><svg><use href="#i-folder"/></svg>数据看板<span class="menu__key">12</span></button>
+                <button class="menu__item" role="menuitem"><svg><use href="#i-folder"/></svg>项目周报<span class="menu__key">8</span></button>
+                <button class="menu__item" role="menuitem"><svg><use href="#i-folder"/></svg>登录页原型<span class="menu__key">3</span></button>
+                <div class="menu__sep"></div>
+                <button class="menu__item" role="menuitem"><svg><use href="#i-plus"/></svg>新建文件夹…</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">对话框</div>
+          <div class="stack">
+            <button class="btn btn--tinted" data-demo="dialog">打开说明</button>
+            <button class="btn btn--destructive" data-demo="alert">删除版本</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">底部面板</div>
+          <button class="btn btn--gray" data-demo="sheet">打开操作面板</button>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <div class="panel__title">标签页与折叠</div>
+        <div class="grid grid--2">
+          <div>
+            <div class="tabs" id="tabs" role="tablist">
+              <button role="tab" aria-selected="true" data-tab="0">全部版本</button>
+              <button role="tab" aria-selected="false" data-tab="1">服务项目</button>
+              <button role="tab" aria-selected="false" data-tab="2">已隐藏</button>
+            </div>
+            <div class="tabpanel" data-panel="0">共 128 个版本，按最新生成时间排列。</div>
+            <div class="tabpanel" data-panel="1" hidden>2 个可启动项目，当前均在运行中。</div>
+            <div class="tabpanel" data-panel="2" hidden>4 个版本已隐藏，不会出现在默认列表里。</div>
+          </div>
+
+          <div class="acc">
+            <div class="acc__item" data-open="true">
+              <button class="acc__btn">扫描目录会改原文件吗？<svg><use href="#i-chevron-right"/></svg></button>
+              <div class="acc__body"><div><p>不会。扫描只读取文件名和修改时间，写入的是浏览器本地的清单，原文件保持不动。</p></div></div>
+            </div>
+            <div class="acc__item" data-open="false">
+              <button class="acc__btn">封面是怎么生成的？<svg><use href="#i-chevron-right"/></svg></button>
+              <div class="acc__body"><div><p>用本地渲染引擎把 HTML 画在隐藏画布上，截取首屏，再存成图片。整个过程不联网。</p></div></div>
+            </div>
+            <div class="acc__item" data-open="false">
+              <button class="acc__btn">换电脑后清单还在吗？<svg><use href="#i-chevron-right"/></svg></button>
+              <div class="acc__body"><div><p>清单存在浏览器里，换机器需要重新扫描一次。文件本身不受影响。</p></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 反馈与图标 ===== -->
+  <section class="section" id="feedback">
+    <div class="wrap">
+      <header class="section__head">
+        <div class="section__eyebrow">Feedback</div>
+        <h2 class="section__title">进度、状态与空列表</h2>
+        <p class="section__lede">
+          加载时先给出结构，再填内容。空状态要说清楚下一步能做什么，而不是只说“没有数据”。
+        </p>
+      </header>
+
+      <div class="grid grid--3">
+        <div class="panel">
+          <div class="panel__title">进度</div>
+          <div class="stack">
+            <div>
+              <div class="row" style="justify-content:space-between;font-size:var(--fs-footnote);color:var(--label-2);margin-bottom:6px">
+                <span>正在生成封面</span><span data-progress-out>64%</span>
+              </div>
+              <div class="progress"><div class="progress__bar" data-progress style="width:64%"></div></div>
+            </div>
+            <div class="row" style="gap:14px;margin-top:6px">
+              <svg class="ring" width="52" height="52" viewBox="0 0 52 52">
+                <circle class="track" cx="26" cy="26" r="22"/>
+                <circle class="value" cx="26" cy="26" r="22" data-ring style="stroke-dasharray:138.2;stroke-dashoffset:49.8"/>
+              </svg>
+              <div>
+                <div style="font-weight:600">3 / 8</div>
+                <div style="font-size:var(--fs-caption);color:var(--label-2)">已完成</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">状态标签</div>
+          <div class="row" style="gap:8px">
+            <span class="badge badge--green">运行中</span>
+            <span class="badge badge--orange">未启动</span>
+            <span class="badge badge--red">启动失败</span>
+            <span class="badge badge--blue">已收藏</span>
+            <span class="badge">已隐藏</span>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="avatar-stack">
+              <span class="avatar" style="--c1:#7db1e8;--c2:#4a7fc1">陈</span>
+              <span class="avatar" style="--c1:#c3a6e8;--c2:#8e6ec4">李</span>
+              <span class="avatar" style="--c1:#8fd0b4;--c2:#4c9a78">王</span>
+            </div>
+            <span style="font-size:var(--fs-footnote);color:var(--label-2)">3 人协作</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">加载骨架</div>
+          <div class="stack">
+            <div class="skeleton" style="height:12px;width:70%"></div>
+            <div class="skeleton" style="height:12px;width:92%"></div>
+            <div class="skeleton" style="height:12px;width:48%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="empty" style="margin-top:16px">
+        <span class="empty__icon"><svg><use href="#i-layers"/></svg></span>
+        <div>
+          <div style="font-weight:600;color:var(--label)">还没有导入任何版本</div>
+          <div style="font-size:var(--fs-footnote);margin-top:2px">选择一个文件夹，或直接把 HTML 拖进来</div>
+        </div>
+        <button class="btn btn--tinted">扫描目录</button>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <div class="panel__title">列表</div>
+        <table class="table">
+          <thead>
+            <tr><th>版本</th><th>项目</th><th>状态</th><th style="text-align:right">更新时间</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style="font-weight:600">v3</td><td>数据看板</td><td><span class="badge badge--green">最新</span></td><td style="text-align:right;color:var(--label-2)">2 小时前</td></tr>
+            <tr><td style="font-weight:600">v2</td><td>项目周报</td><td><span class="badge">已归档</span></td><td style="text-align:right;color:var(--label-2)">昨天</td></tr>
+            <tr><td style="font-weight:600">v1</td><td>登录页原型</td><td><span class="badge badge--orange">隐藏</span></td><td style="text-align:right;color:var(--label-2)">3 天前</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 图标 ===== -->
+  <section class="section" id="icons">
+    <div class="wrap">
+      <header class="section__head">
+        <div class="section__eyebrow">Icons</div>
+        <h2 class="section__title">一套线性图标</h2>
+        <p class="section__lede">
+          统一 1.7px 描边、圆角端点、24 网格。图标永远和相邻文字同重，且必须带无障碍标签。
+        </p>
+      </header>
+
+      <div class="icon-grid">
+        <div class="icon-cell"><svg><use href="#i-search"/></svg>搜索</div>
+        <div class="icon-cell"><svg><use href="#i-plus"/></svg>新增</div>
+        <div class="icon-cell"><svg><use href="#i-download"/></svg>下载</div>
+        <div class="icon-cell"><svg><use href="#i-upload"/></svg>上传</div>
+        <div class="icon-cell"><svg><use href="#i-folder"/></svg>文件夹</div>
+        <div class="icon-cell"><svg><use href="#i-star"/></svg>收藏</div>
+        <div class="icon-cell"><svg><use href="#i-eye"/></svg>显示</div>
+        <div class="icon-cell"><svg><use href="#i-archive"/></svg>归档</div>
+        <div class="icon-cell"><svg><use href="#i-trash"/></svg>删除</div>
+        <div class="icon-cell"><svg><use href="#i-gear"/></svg>设置</div>
+        <div class="icon-cell"><svg><use href="#i-grid"/></svg>网格</div>
+        <div class="icon-cell"><svg><use href="#i-list"/></svg>列表</div>
+        <div class="icon-cell"><svg><use href="#i-play"/></svg>运行</div>
+        <div class="icon-cell"><svg><use href="#i-clock"/></svg>时间</div>
+        <div class="icon-cell"><svg><use href="#i-layers"/></svg>版本</div>
+        <div class="icon-cell"><svg><use href="#i-copy"/></svg>复制</div>
+        <div class="icon-cell"><svg><use href="#i-external"/></svg>外链</div>
+        <div class="icon-cell"><svg><use href="#i-info"/></svg>信息</div>
+        <div class="icon-cell"><svg><use href="#i-alert"/></svg>警告</div>
+        <div class="icon-cell"><svg><use href="#i-x"/></svg>关闭</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <span>HTML 版本库 · 设计系统</span>
+    <span>依据 Apple Human Interface Guidelines 构建 · 2026</span>
+  </div>
+</footer>
+
+<!-- ===== 浮层实例 ===== -->
+<div class="scrim" id="scrim" data-open="false"></div>
+
+<div class="dialog" id="dialogInfo" role="dialog" aria-modal="true" aria-labelledby="dialogInfoTitle">
+  <div class="dialog__title" id="dialogInfoTitle">关于这套设计</div>
+  <p class="dialog__text">
+    颜色只用语义名，字号只有九级，圆角只有五档。限制不是偷懒，是让 24 个组件看起来像同一个人做的。
+  </p>
+  <div class="dialog__actions">
+    <button class="btn btn--gray" data-close>取消</button>
+    <button class="btn btn--filled" data-close>知道了</button>
+  </div>
+</div>
+
+<div class="dialog" id="dialogAlert" role="alertdialog" aria-modal="true" aria-labelledby="dialogAlertTitle">
+  <div class="dialog__title" id="dialogAlertTitle">删除这 3 个版本？</div>
+  <p class="dialog__text">
+    只会从清单里移除，本地文件不受影响。这个操作不能撤销。
+  </p>
+  <div class="dialog__actions">
+    <button class="btn btn--gray" data-close>取消</button>
+    <button class="btn btn--filled" style="background:var(--red)" data-close data-toast="已移除 3 个版本">删除</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheetDemo" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet__grabber"></div>
+  <div class="dialog__title" id="sheetTitle" style="font-size:var(--fs-title3)">选择一个操作</div>
+  <p class="dialog__text" style="margin-bottom:16px">底部面板只放当前场景相关的动作，不做全局导航。</p>
+  <div class="stack">
+    <button class="btn btn--gray" style="justify-content:flex-start;height:44px" data-close><svg><use href="#i-download"/></svg>导出为 HTML</button>
+    <button class="btn btn--gray" style="justify-content:flex-start;height:44px" data-close><svg><use href="#i-copy"/></svg>复制分享链接</button>
+    <button class="btn btn--gray" style="justify-content:flex-start;height:44px" data-close><svg><use href="#i-archive"/></svg>归档到文件夹</button>
+    <button class="btn btn--plain" style="height:44px" data-close>取消</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg style="width:15px;height:15px"><use href="#i-check"/></svg>
+  <span id="toastText">已完成</span>
+</div>
+
+<script src="showcase.js"></script>
+</body>
+</html>
