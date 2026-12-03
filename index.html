@@ -10,14 +10,6 @@
 <div class="app">
   <aside class="sidebar">
     <div class="brand">HTML 版本库</div>
-    <nav class="nav" id="nav">
-      <button class="nav-item active" data-scope="all">全部版本 <span id="countAll">0</span></button>
-      <button class="nav-item" data-scope="favorite">收藏 <span id="countFavorite">0</span></button>
-      <button class="nav-item" data-scope="recent">最近生成</button>
-      <button class="nav-item" data-scope="hidden">隐藏版本 <span id="countHidden">0</span></button>
-      <button class="nav-item" data-scope="services">服务项目 <span id="countServices">0</span></button>
-      <button class="nav-item" data-scope="help">帮助与环境</button>
-    </nav>
     <div class="nav-label">项目</div>
     <div class="projects" id="projectList"></div>
     <div class="sidebar-bottom">
@@ -28,13 +20,23 @@
 
   <main class="main">
     <header class="topbar">
-      <input id="search" type="search" placeholder="搜索名称 / 路径" autocomplete="off">
-      <button class="btn" id="btnImport">导入 HTML</button>
-      <button class="btn" id="btnScan">扫描目录</button>
-      <button class="btn" id="btnRefreshCovers">刷新封面</button>
-      <div class="view-toggle">
-        <button class="toggle active" id="viewGrid">网格</button>
-        <button class="toggle" id="viewList">列表</button>
+      <div class="scopes" id="scopes">
+        <button class="scope active" data-scope="all">全部 <span id="countAll">0</span></button>
+        <button class="scope" data-scope="favorite">收藏 <span id="countFavorite">0</span></button>
+        <button class="scope" data-scope="recent">最近生成</button>
+        <button class="scope" data-scope="hidden">隐藏 <span id="countHidden">0</span></button>
+        <button class="scope" data-scope="services">服务项目 <span id="countServices">0</span></button>
+      </div>
+      <div class="topbar-right">
+        <input id="search" type="search" placeholder="搜索名称 / 路径" autocomplete="off">
+        <button class="btn" id="btnImport" title="导入 HTML 文件">导入</button>
+        <button class="btn" id="btnScan" title="扫描目录中的 HTML">扫描</button>
+        <button class="btn" id="btnRefreshCovers" title="为缺少封面的版本重新截图">刷新封面</button>
+        <div class="view-toggle">
+          <button class="toggle active" id="viewGrid">网格</button>
+          <button class="toggle" id="viewList">列表</button>
+        </div>
+        <button class="btn" id="btnHelp" title="帮助与环境配置">帮助</button>
       </div>
     </header>
 

@@ -24,8 +24,8 @@ body {
 .app { display: flex; height: 100vh; min-height: 560px; }
 
 .sidebar {
-  width: 210px;
-  flex: 0 0 210px;
+  width: 190px;
+  flex: 0 0 190px;
   background: var(--surface-alt);
   border-right: 1px solid var(--border);
   padding: 16px 12px;
@@ -55,16 +55,41 @@ body {
 .sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 12px; }
 
 .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.topbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px 20px 10px; }
+.topbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 20px 10px; }
+.topbar-right { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.scopes {
+  display: flex; gap: 2px; padding: 1px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.scope {
+  display: flex; align-items: center; gap: 4px;
+  border: 0; background: transparent; color: var(--muted);
+  padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  font: inherit; white-space: nowrap;
+}
+.scope:hover { background: #e7e4dc; color: var(--text); }
+.scope.active { background: var(--surface); color: var(--text); font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, .07); }
+.scope span { font-size: 11px; color: var(--muted); font-weight: 400; }
 .topbar input[type="search"] {
-  flex: 1 1 200px;
-  min-width: 160px;
+  width: 190px;
+  flex: 0 0 190px;
   padding: 7px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
   background: var(--surface);
   font: inherit;
+  transition: border-color .15s;
 }
+.topbar input[type="search"]:focus { outline: none; border-color: var(--accent); }
+.icon-btn {
+  width: 30px; height: 30px; flex: 0 0 30px;
+  border: 1px solid var(--border-strong); border-radius: 50%;
+  background: var(--surface); color: var(--muted);
+  cursor: pointer; font: inherit; line-height: 1;
+}
+.icon-btn:hover { background: var(--surface-alt); color: var(--text); }
 .btn {
   border: 1px solid var(--border-strong);
   background: var(--surface);
@@ -85,7 +110,12 @@ body {
 .toggle { border: 0; background: var(--surface); padding: 6px 12px; cursor: pointer; font: inherit; color: var(--muted); white-space: nowrap; }
 .toggle.active { background: #dcd9d0; color: var(--text); }
 
-.filters { display: flex; gap: 8px; align-items: center; padding: 0 20px 12px; flex-wrap: wrap; }
+.filters {
+  display: flex; gap: 8px; align-items: center;
+  padding: 0 20px 12px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
 .filters select {
   border: 1px solid var(--border);
   background: var(--surface);
@@ -259,3 +289,6 @@ code { background: var(--surface); border: 1px solid var(--border); border-radiu
 .start-tip b { color: var(--accent); font-size: 14px; }
 .start-tip span { color: var(--muted, #5a6b7c); font-size: 12px; }
 .muted { color: var(--muted, #5a6b7c); font-size: 12px; line-height: 1.7; }
+
+/* 归档弹窗：下拉框与按钮之间留出呼吸空间 */
+#archiveOverlay .modal-actions { margin-top: 16px; }

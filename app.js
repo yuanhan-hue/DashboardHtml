@@ -633,6 +633,7 @@
       `<button class="project-item ${selectedProject === p ? 'active' : ''}" data-project="${esc(p)}">${esc(p)} <span>${info.count}</span></button>`
     ).join('');
     $('projectList').innerHTML = html;
+    document.querySelectorAll('.scope').forEach((x) => x.classList.toggle('active', x.dataset.scope === scope));
   }
 
   function renderFilters() {
@@ -1080,16 +1081,16 @@
   }
 
   function bindEvents() {
-    $('nav').addEventListener('click', (e) => {
+    $('scopes').addEventListener('click', (e) => {
       const b = e.target.closest('[data-scope]');
       if (!b) return;
-      if (b.dataset.scope === 'help') { openHelp(); return; }
       scope = b.dataset.scope;
-      document.querySelectorAll('.nav-item').forEach((x) => x.classList.toggle('active', x === b));
+      document.querySelectorAll('.scope').forEach((x) => x.classList.toggle('active', x === b));
       selected.clear();
       if (scope === 'services') void loadServices(true);
       render();
     });
+    $('btnHelp').onclick = openHelp;
     $('projectList').addEventListener('click', (e) => {
       const b = e.target.closest('[data-project]');
       if (!b) return;
