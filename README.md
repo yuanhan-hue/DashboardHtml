@@ -138,6 +138,8 @@ npm start                 # 同上
 
 ```
 server.js              本地服务 + API + 静态托管
+state.js               显式状态核（模态 / 服务 / 封面），不碰 DOM
+test/state.test.js     状态核单测，node 直接跑
 index.html / app.js / styles.css        主界面（配色与设计系统一致）
 showcase.html / showcase.css / showcase.js   设计系统演示页
 启动版本管家.app        Mac 一键启动（内部调用 launch.sh）
@@ -155,12 +157,57 @@ test-projects/          两个可启动的示例项目
 | 路径 | 用途 |
 | --- | --- |
 | `GET /api/health` | 健康检查 |
+| `GET /api/state` | 全局状态汇总（含每个服务的 phase），给外部工具与智能体用 |
 | `GET /api/environment` | 系统 / 运行时检测 |
 | `GET /api/browse?dir=` | 浏览目录 |
 | `GET /api/detect?dir=` | 识别项目类型 |
 | `GET/POST/PUT/DELETE /api/services` | 服务配置增删改查 |
 | `POST /api/services/:id/start` `stop` | 启停 |
 | `GET /api/services/:id/log` | 日志 |
+
+### 状态机
+
+界面里原来有三处状态是靠零散布尔位表达的，容易出现「弹窗叠两层」「点了启动没反应」
+「轮询把启动中抹回已停止」这类问题。现在统一收进 `state.js`，各自定义清楚的转移：
+
+```
+模态   closed ──open(id)──▶ open(id) ──close──▶ closed
+服务   stopped ──start──▶ starting ──端口就绪──▶ running ──stop──▶ stopping ──▶ stopped
+                    └──进程退出 / 超时──▶ error ──重试──▶ starting
+封面   queued ──▶ rendering ──▶ done / failed ──重试──▶ queued
+```
+
+几个刻意的设计：
+
+- **模态互斥**：打开新的自动关掉旧的，不再可能同时开两层。
+- **启动以端口为准**：服务端 spawn 后是 `starting`，等到端口真的能连上才置 `running`。
+  进程起来就崩的，直接进 `error` 并带上原因，不会再显示「运行中」但打不开。
+- **动作有令牌**：每次 start/stop 返回一个 token，响应回来时 token 对不上就丢弃，
+  避免慢响应覆盖新状态。
+- **轮询有保护窗**：12 秒内服务端还报旧值，不会把用户刚点出来的「启动中」抹掉。
+- **封面队列可观测**：顶栏按钮会显示 `生成封面 2/5`、`刷新封面 · 3 失败`。
+
+跑一遍状态机的单测：
+
+```bash
+node --test test/state.test.js
+```
+
+### 给外部工具的接口
+
+浏览器里有一个 `window.__HVM__`，不用去猜 DOM：
+
+```js
+__HVM__.state()        // 快照：boot / env / overlay / services / covers / 计数
+__HVM__.explain()      // 一句话中文摘要，日志里好读
+__HVM__.waitFor(s => s.services['svc-1']?.phase === 'running')
+__HVM__.commands.scope('services')
+```
+
+`<html>` 上同步了几个属性，方便选择器定位：`data-hvm-boot`、`data-hvm-overlay`；
+服务卡片带 `data-status="starting|running|error|..."`。
+
+服务端对应的是 `GET /api/state`，字段扁平、带 `schema` 版本与汇总计数。
 
 ### 仓库
 

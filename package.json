@@ -4,7 +4,8 @@
   "private": true,
   "description": "本地管理 AI 生成的 HTML 版本，并启动需要服务的项目",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/state.test.js"
   },
   "engines": {
     "node": ">=16"

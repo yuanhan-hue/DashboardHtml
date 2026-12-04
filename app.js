@@ -29,9 +29,6 @@
 
   const openTabs = new Map();
   const coverInFlight = new Set();
-  const coverFailed = new Set();
-  let coverQueue = [];
-  let coverRunning = false;
 
   const $ = (id) => document.getElementById(id);
   const pad = (n) => String(n).padStart(2, '0');
@@ -62,6 +59,86 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
   }
+
+  /* ==========================================================================
+     状态核
+     模态、服务、封面原先各用一堆布尔位表示，现在统一交给 state.js。
+     这里只做「状态 → DOM」的同步，事件处理只管发出意图。
+     ========================================================================== */
+  const appState = HVMState.createStore();
+  const { PHASE, COVER, BOOT, ENV } = HVMState;
+
+  const MODAL_IDS = [
+    'previewOverlay', 'scanOverlay', 'renameOverlay', 'archiveOverlay',
+    'serviceEditorOverlay', 'serviceScanOverlay', 'serviceLogOverlay',
+    'helpOverlay', 'confirmOverlay'
+  ];
+  let modalReturnFocus = null;
+
+  function syncModals() {
+    const cur = appState.currentOverlay();
+    MODAL_IDS.forEach((id) => {
+      const el = $(id);
+      if (el) el.hidden = cur !== id;
+    });
+    document.documentElement.dataset.hvmOverlay = cur || '';
+
+    if (cur) {
+      const el = $(cur);
+      // 焦点交给容器，避免一打开就给某个按钮描上焦点环
+      if (el && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+      if (el) setTimeout(() => { if (appState.currentOverlay() === cur) el.focus({ preventScroll: true }); }, 0);
+    } else if (modalReturnFocus && modalReturnFocus.focus) {
+      modalReturnFocus.focus({ preventScroll: true });
+      modalReturnFocus = null;
+    }
+  }
+
+  function openModal(id) {
+    if (!id || !$(id)) return;
+    if (appState.currentOverlay() !== id) modalReturnFocus = document.activeElement;
+    appState.openOverlay(id);
+  }
+
+  function closeModal(id) {
+    appState.closeOverlay(id);
+  }
+
+  /* Esc 关闭；Tab 只在当前模态内循环，不把焦点漏到背景 */
+  document.addEventListener('keydown', (e) => {
+    const cur = appState.currentOverlay();
+    if (!cur) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeModal();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const el = $(cur);
+    if (!el) return;
+    const items = Array.prototype.filter.call(
+      el.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+      (n) => !n.disabled && n.offsetParent !== null
+    );
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  // 状态变化 → DOM。放在一处，避免各处各自调 render 造成闪烁或漏更新
+  appState.subscribe((snap, reason) => {
+    if (reason === 'overlay') syncModals();
+    if (reason === 'boot') {
+      document.documentElement.dataset.hvmBoot = snap.boot;
+    }
+    if (reason === 'service') {
+      if (scope === 'services') renderServices();
+      else updateServiceState();
+    }
+    if (reason === 'cover') renderCoverProgress();
+  });
 
   function idbRequest(req) {
     return new Promise((resolve, reject) => {
@@ -186,7 +263,7 @@
     }
     records = await getAll('versions');
     render();
-    if (!coverRunning) void processCoverQueue();
+    void processCoverQueue();
     return result;
   }
 
@@ -196,10 +273,7 @@
       if (!options.silent) toast('该版本的封面正在生成');
       return false;
     }
-    const key = coverKey(rec);
-    if (options.auto && coverFailed.has(key)) return false;
     if (typeof html2canvas !== 'function') {
-      if (options.auto) coverFailed.add(key);
       if (!options.silent) toast('截图组件未加载');
       return false;
     }
@@ -229,12 +303,10 @@
       const dataUrl = out.toDataURL('image/jpeg', 0.78);
       if (typeof dataUrl !== 'string' || dataUrl.length < 100) throw new Error('封面画面为空');
       rec.cover = dataUrl;
-      coverFailed.delete(key);
       await putRecord(rec);
       if (options.refresh !== false) render();
       return true;
     } catch (e) {
-      if (options.auto) coverFailed.add(key);
       if (!options.silent) toast('封面生成失败：' + e.message);
       return false;
     } finally {
@@ -246,29 +318,43 @@
   function enqueueCover(target) {
     const id = typeof target === 'string' ? target : target && target.id;
     const r = typeof target === 'string' ? find(id) : target;
-    if (!id || !r || hasCover(r) || coverFailed.has(coverKey(r))) return;
-    if (coverQueue.includes(id) || coverInFlight.has(id)) return;
-    coverQueue.push(id);
+    if (!id || !r || hasCover(r) || coverInFlight.has(id)) return;
+    if (appState.enqueueCover(id)) void processCoverQueue();
   }
 
   function enqueueMissingCovers(list) {
     (list || records).forEach((r) => enqueueCover(r));
-    if (!coverRunning) void processCoverQueue();
+    void processCoverQueue();
   }
 
+  // 手动生成：同步等结果，同时让进度可见
+  async function runCover(rec, options = {}) {
+    if (!rec) return false;
+    if (appState.enqueueCover(rec.id, true) === false && coverInFlight.has(rec.id)) return false;
+    appState.beginCover(rec.id);
+    const ok = await generateCover(rec, options);
+    appState.settleCover(rec.id, ok, ok ? null : '生成失败');
+    return ok;
+  }
+
+  // 队列本身是一个「排空」循环，不持有业务状态；状态都在 appState.covers 里
+  let coverDraining = false;
   async function processCoverQueue() {
-    if (coverRunning) return;
-    coverRunning = true;
+    if (coverDraining) return;
+    coverDraining = true;
     try {
-      while (coverQueue.length) {
-        const id = coverQueue.shift();
+      let id;
+      while ((id = appState.nextQueuedCover())) {
         const r = find(id);
-        if (!r || hasCover(r) || coverFailed.has(coverKey(r))) continue;
-        await generateCover(r, { auto: true, silent: true });
+        if (!r) { appState.settleCover(id, false, '记录已删除'); continue; }
+        if (hasCover(r)) { appState.settleCover(id, true); continue; }
+        appState.beginCover(id);
+        const ok = await generateCover(r, { auto: true, silent: true });
+        appState.settleCover(id, ok, ok ? null : '生成失败');
         await new Promise((resolve) => setTimeout(resolve, 80));
       }
     } finally {
-      coverRunning = false;
+      coverDraining = false;
     }
   }
 
@@ -525,10 +611,11 @@
 
   function openHelp() {
     $('helpBody').innerHTML = helpHtml();
-    $('helpOverlay').hidden = false;
+    openModal('helpOverlay');
   }
 
   async function loadEnvironment(quiet) {
+    appState.setEnv(ENV.CHECKING);
     try {
       envInfo = await api('/api/environment');
     } catch (e) {
@@ -537,13 +624,14 @@
     }
     renderEnvBanner();
     const hint = $('serviceHint');
+    const w = envWarningsForBanner();
     if (hint) {
-      const w = envWarningsForBanner();
       hint.textContent = w.missing.length
         ? `${currentGuide().label} · 待处理：${w.missing.join('、')}`
         : `${currentGuide().label} · 环境就绪`;
     }
-    if (!$('helpOverlay').hidden) openHelp();
+    appState.setEnv(!envInfo ? ENV.OFFLINE : (w.missing.length ? ENV.MISSING : ENV.READY));
+    if (appState.currentOverlay() === 'helpOverlay') openHelp();
     if (scope === 'services') render();
   }
 
@@ -557,18 +645,48 @@
       services = [];
       if (!silent) toast(e.message);
     }
-    if (scope === 'services') render();
+    // 离线时不要灌空快照，否则会把正在启动中的状态一起抹掉
+    if (apiOnline) appState.applyServices(services);
     else updateServiceState();
   }
 
   function updateServiceState() {
     const el = $('serviceState');
     if (!el) return;
-    el.textContent = apiOnline
+    const snap = appState.getState();
+    const phases = Object.keys(snap.services).map((id) => snap.services[id].phase);
+    const starting = phases.filter((p) => p === PHASE.STARTING).length;
+    const stopping = phases.filter((p) => p === PHASE.STOPPING).length;
+    const errored = phases.filter((p) => p === PHASE.ERROR).length;
+
+    let text = apiOnline
       ? `本地服务：已连接 · ${services.length} 个项目`
       : '本地服务：未启动（双击启动图标）';
-    el.className = 'service-state ' + (apiOnline ? 'ok' : 'off');
+    const bits = [];
+    if (starting) bits.push(`${starting} 个启动中`);
+    if (stopping) bits.push(`${stopping} 个停止中`);
+    if (errored && !starting && !stopping) bits.push(`${errored} 个异常`);
+    if (bits.length) text += ' · ' + bits.join('，');
+
+    el.textContent = text;
+    const mod = !apiOnline ? 'off' : (errored && !starting && !stopping ? 'warn' : 'ok');
+    el.className = 'service-state ' + mod;
   }
+
+  const SERVICE_LABEL = {
+    stopped: '已停止',
+    starting: '启动中',
+    running: '运行中',
+    stopping: '停止中',
+    error: '启动失败'
+  };
+  const SERVICE_BADGE = {
+    stopped: '',
+    starting: 'pending',
+    running: 'on',
+    stopping: 'pending',
+    error: 'err'
+  };
 
   function renderServices() {
     updateServiceState();
@@ -587,30 +705,76 @@
       box.innerHTML = '<div class="empty">还没有服务项目。点「添加服务」或「扫描目录」导入。</div>';
       return;
     }
+
+    const snap = appState.getState();
     box.innerHTML = '<div class="svc-grid">' + services.map((s) => {
       const rt = s.runtime || {};
-      const status = rt.status || 'stopped';
-      const badge = status === 'running' ? '运行中' : status === 'error' ? '启动失败' : '已停止';
-      const cls = status === 'running' ? 'on' : status === 'error' ? 'err' : '';
-      const portText = status === 'running' ? (rt.port || s.port) : (s.port || rt.port || '—');
-      return `<article class="svc-card ${status === 'running' ? 'running' : ''}" data-id="${esc(s.id)}">
-        <div class="svc-head"><h3 title="${esc(s.path)}">${esc(s.name)}</h3><span class="svc-badge ${cls}">${badge}</span></div>
+      const live = snap.services[s.id] || {};
+      const phase = live.phase || rt.status || PHASE.STOPPED;
+      const busy = phase === PHASE.STARTING || phase === PHASE.STOPPING;
+      const portText = phase === PHASE.RUNNING
+        ? (live.port || rt.port || s.port || '—')
+        : (s.port || rt.port || '—');
+      const url = phase === PHASE.RUNNING ? (live.url || rt.url) : '';
+      const error = live.error || rt.error;
+
+      let actions;
+      if (phase === PHASE.STARTING) {
+        actions = '<button class="btn small" disabled>启动中…</button>';
+      } else if (phase === PHASE.STOPPING) {
+        actions = '<button class="btn small" disabled>停止中…</button>';
+      } else if (phase === PHASE.RUNNING) {
+        actions = '<button class="btn small" data-svc-action="open">打开</button>' +
+                  '<button class="btn small" data-svc-action="stop">停止</button>';
+      } else if (phase === PHASE.ERROR) {
+        actions = '<button class="btn small primary" data-svc-action="start">重试</button>';
+      } else {
+        actions = '<button class="btn small primary" data-svc-action="start">启动</button>';
+      }
+
+      return `<article class="svc-card ${phase === PHASE.RUNNING ? 'running' : ''}${busy ? ' is-busy' : ''}" data-id="${esc(s.id)}" data-status="${phase}">
+        <div class="svc-head"><h3 title="${esc(s.path)}">${esc(s.name)}</h3><span class="svc-badge ${SERVICE_BADGE[phase] || ''}">${SERVICE_LABEL[phase] || phase}</span></div>
         <div class="svc-line">类型：${esc(s.kind)} · 端口：${portText}</div>
         <div class="svc-line" title="${esc(s.path)}">目录：${esc(s.path)}</div>
         <div class="svc-line">命令：<code>${esc(s.command)}</code></div>
-        ${status === 'running' && rt.url ? `<div class="svc-line">地址：<a href="${esc(rt.url)}" target="_blank" rel="noopener">${esc(rt.url)}</a></div>` : ''}
-        ${rt.error ? `<div class="svc-line">错误：${esc(rt.error)}</div>` : ''}
+        ${url ? `<div class="svc-line">地址：<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></div>` : ''}
+        ${error ? `<div class="svc-line svc-error">原因：${esc(error)}</div>` : ''}
         ${serviceEnvHint(s)}
         <div class="svc-actions">
-          ${status === 'running'
-            ? '<button class="btn small" data-svc-action="open">打开</button><button class="btn small" data-svc-action="stop">停止</button>'
-            : '<button class="btn small primary" data-svc-action="start">启动</button>'}
+          ${actions}
           <button class="btn small" data-svc-action="log">日志</button>
-          <button class="btn small" data-svc-action="edit">配置</button>
-          <button class="btn small danger" data-svc-action="delete">删除</button>
+          <button class="btn small" data-svc-action="edit" ${busy ? 'disabled' : ''}>配置</button>
+          <button class="btn small danger" data-svc-action="delete" ${busy ? 'disabled' : ''}>删除</button>
         </div>
       </article>`;
     }).join('') + '</div>';
+  }
+
+  /* 封面进度：把队列状态变成按钮上的几个字，用户不用猜后台在干什么 */
+  function renderCoverProgress() {
+    const btn = $('btnRefreshCovers');
+    if (!btn) return;
+    const c = appState.coverSummary();
+    const active = c.queued + c.rendering;
+
+    if (c.rendering) {
+      btn.textContent = c.total > 1 ? `生成封面 ${c.done + 1}/${c.total}` : '生成封面…';
+      btn.disabled = true;
+      btn.title = '正在后台截图，可以先做别的';
+    } else if (c.queued) {
+      btn.textContent = `刷新封面 (${c.queued})`;
+      btn.disabled = true;
+      btn.title = `还有 ${c.queued} 张在排队`;
+    } else if (c.failed) {
+      btn.textContent = `刷新封面 · ${c.failed} 失败`;
+      btn.disabled = false;
+      btn.title = `有 ${c.failed} 张没生成成功，点一下重试`;
+    } else {
+      btn.textContent = '刷新封面';
+      btn.disabled = false;
+      btn.title = '为缺少封面的版本重新截图';
+    }
+    if (active && !c.rendering) btn.disabled = true;
   }
 
   function renderSidebar() {
@@ -747,7 +911,7 @@
     $('pvHide').textContent = r.hidden ? '显示' : '隐藏';
     $('pvFav').textContent = r.favorite ? '取消收藏' : '收藏';
     $('pvFav').classList.toggle('on', !!r.favorite);
-    $('previewOverlay').hidden = false;
+    openModal('previewOverlay');
     $('pvFrame').srcdoc = '<p style="font:13px -apple-system,sans-serif;color:#8a8a8e;padding:14px">加载中…</p>';
     readSource(r).then((html) => { if (currentId === id) $('pvFrame').srcdoc = html; }).catch((e) => toast(e.message));
   }
@@ -845,7 +1009,7 @@
     if (!r) return;
     renameTargetId = id;
     $('renameInput').value = r.title;
-    $('renameOverlay').hidden = false;
+    openModal('renameOverlay');
     $('renameInput').focus();
   }
 
@@ -876,7 +1040,7 @@
     $('archiveHint').textContent = targets.length === 1
       ? `当前项目：${first.project}。选择目标文件夹，或新建。`
       : `已选 ${targets.length} 个版本。选择目标文件夹，或新建。`;
-    $('archiveOverlay').hidden = false;
+    openModal('archiveOverlay');
     sel.focus();
   }
 
@@ -890,7 +1054,7 @@
     $('svcCommand').value = s ? s.command : 'npm run dev -- --port $PORT';
     $('svcPort').value = s ? (s.port || 5173) : 5173;
     $('svcKind').value = s ? (s.kind || 'custom') : 'node';
-    $('serviceEditorOverlay').hidden = false;
+    openModal('serviceEditorOverlay');
     $('svcName').focus();
   }
 
@@ -927,7 +1091,7 @@
       svcLogId = id;
       $('svcLogTitle').textContent = s.name + ' - 运行日志';
       $('svcLogText').textContent = '加载中…';
-      $('serviceLogOverlay').hidden = false;
+      openModal('serviceLogOverlay');
       await refreshServiceLog();
       return;
     }
@@ -942,11 +1106,25 @@
           return;
         }
       }
+      const ticket = appState.beginServiceAction(id, action);
+      if (!ticket) return; // 已经在处理，或者当前状态不允许，忽略这次点击
       try {
-        await api('/api/services/' + encodeURIComponent(id) + '/' + action, { method: 'POST' });
-        await loadServices(true);
-        toast(action === 'start' ? '已启动：' + s.name : '已停止：' + s.name);
-      } catch (e) { toast(e.message); }
+        const data = await api('/api/services/' + encodeURIComponent(id) + '/' + action, { method: 'POST' });
+        const rt = (data && data.service && data.service.runtime) || {};
+        appState.settleServiceAction(ticket, {
+          ok: rt.status !== PHASE.ERROR,
+          phase: rt.status,      // 慢启动时服务端会回 starting，不能当成已运行
+          error: rt.error,
+          port: rt.port,
+          url: rt.url
+        });
+        if (rt.status === PHASE.STARTING) toast('正在启动：' + s.name);
+        else toast(action === 'start' ? '已启动：' + s.name : '已停止：' + s.name);
+      } catch (e) {
+        appState.settleServiceAction(ticket, { ok: false, error: e.message });
+        toast(e.message);
+      }
+      void loadServices(true);
     }
   }
 
@@ -1002,7 +1180,7 @@
     $('confirmText').textContent = one
       ? `即将删除「${name}」。原文件默认保留；删除后不可撤销。`
       : `即将从清单移除 ${ids.length} 个版本。原文件默认保留；删除后不可撤销。`;
-    $('confirmOverlay').hidden = false;
+    openModal('confirmOverlay');
   }
 
   async function removeRecords(deleteFile) {
@@ -1025,14 +1203,13 @@
         if (tab.url) URL.revokeObjectURL(tab.url);
         openTabs.delete(id);
       }
-      coverQueue = coverQueue.filter((queued) => queued !== id);
-      [...coverFailed].forEach((key) => { if (key.startsWith(id + ':')) coverFailed.delete(key); });
+      appState.forgetCover(id);
     }
     records = records.filter((r) => !deleteTargetIds.includes(r.id));
     deleteTargetIds.forEach((id) => selected.delete(id));
     if (deleteTargetIds.includes(currentId)) currentId = null;
-    $('confirmOverlay').hidden = true;
-    $('previewOverlay').hidden = true;
+    closeModal('confirmOverlay');
+    closeModal('previewOverlay');
     render();
     toast(deleteFile
       ? `已移除 ${deleteTargetIds.length} 条，删除本地文件 ${removedFiles} 个`
@@ -1139,9 +1316,9 @@
     $('viewGrid').onclick = () => setView('grid');
     $('viewList').onclick = () => setView('list');
 
-    $('btnImport').onclick = () => { switchTab('import'); $('scanOverlay').hidden = false; };
-    $('btnScan').onclick = () => { switchTab('scan'); $('scanOverlay').hidden = false; };
-    $('btnScanSide').onclick = () => { switchTab('scan'); $('scanOverlay').hidden = false; };
+    $('btnImport').onclick = () => { switchTab('import'); openModal('scanOverlay'); };
+    $('btnScan').onclick = () => { switchTab('scan'); openModal('scanOverlay'); };
+    $('btnScanSide').onclick = () => { switchTab('scan'); openModal('scanOverlay'); };
     document.querySelectorAll('[data-close]').forEach((b) => {
       b.onclick = () => { $(b.dataset.close).hidden = true; };
     });
@@ -1152,7 +1329,7 @@
       if (help) openHelp();
     });
     document.querySelectorAll('.overlay').forEach((o) => {
-      o.addEventListener('click', (e) => { if (e.target === o) o.hidden = true; });
+      o.addEventListener('click', (e) => { if (e.target === o) closeModal(o.id); });
     });
     document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => switchTab(t.dataset.tab); });
 
@@ -1161,7 +1338,7 @@
     $('btnEnvCheck').onclick = () => { void loadEnvironment(false); toast('环境已重新检测'); };
     $('btnEnvRefresh').onclick = () => { void loadEnvironment(false); };
     $('btnServiceScan').onclick = () => {
-      $('serviceScanOverlay').hidden = false;
+      openModal('serviceScanOverlay');
       $('svcScanResult').textContent = '扫描结果会显示在这里。';
       svcCandidates = [];
       void browseServices('');
@@ -1177,13 +1354,13 @@
       const boxes = [...$('svcScanResult').querySelectorAll('[data-cand]')].filter((x) => x.checked);
       if (!boxes.length) { toast('未选择项目'); return; }
       const list = boxes.map((x) => svcCandidates[Number(x.dataset.cand)]);
-      $('serviceScanOverlay').hidden = true;
+      closeModal('serviceScanOverlay');
       const n = await importServiceCandidates(list);
       toast(`已导入 ${n} 个服务项目`);
     };
     $('btnSvcImportAll').onclick = async () => {
       if (!svcCandidates.length) { toast('请先扫描目录'); return; }
-      $('serviceScanOverlay').hidden = true;
+      closeModal('serviceScanOverlay');
       const n = await importServiceCandidates(svcCandidates);
       toast(`已导入 ${n} 个服务项目`);
     };
@@ -1201,7 +1378,7 @@
       try {
         if (svcEditorId) await api('/api/services/' + encodeURIComponent(svcEditorId), { method: 'PUT', body });
         else await api('/api/services', { method: 'POST', body });
-        $('serviceEditorOverlay').hidden = true;
+        closeModal('serviceEditorOverlay');
         await loadServices(true);
         toast(svcEditorId ? '已保存配置' : '已添加服务项目');
       } catch (e) { toast(e.message); }
@@ -1255,7 +1432,7 @@
       else if (action === 'favorite') toggleFavorite(id);
       else if (action === 'rename') openRename(id);
       else if (action === 'cover') {
-        if (await generateCover(r)) toast('封面已更新');
+        if (await runCover(r)) toast('封面已更新');
       } else if (action === 'hide') {
         r.hidden = !r.hidden;
         await putRecord(r);
@@ -1281,7 +1458,7 @@
         let done = 0;
         for (const id of ids) {
           const r = find(id);
-          if (r && await generateCover(r, { silent: true })) done++;
+          if (r && await runCover(r, { silent: true })) done++;
         }
         selected.clear();
         render();
@@ -1313,7 +1490,7 @@
     $('pvFav').onclick = () => { if (currentId) toggleFavorite(currentId); };
     $('pvCover').onclick = async () => {
       const r = find(currentId);
-      if (r && await generateCover(r)) toast('封面已更新');
+      if (r && await runCover(r)) toast('封面已更新');
     };
     $('pvRename').onclick = () => openRename(currentId);
     $('pvArchive').onclick = () => { if (currentId) openArchive([currentId]); };
@@ -1333,7 +1510,7 @@
       if (!r || !name) { toast('名称不能为空'); return; }
       r.title = name;
       await putRecord(r);
-      $('renameOverlay').hidden = true;
+      closeModal('renameOverlay');
       if (currentId === r.id) $('pvTitle').textContent = name;
       render();
       toast('已重命名');
@@ -1365,8 +1542,8 @@
       }
       archiveTargetIds = [];
       selected.clear();
-      $('archiveOverlay').hidden = true;
-      if (currentId && targets.includes(currentId) && !$('previewOverlay').hidden) {
+      closeModal('archiveOverlay');
+      if (currentId && targets.includes(currentId) && appState.currentOverlay() === 'previewOverlay') {
         const r = find(currentId);
         if (r) $('pvMeta').innerHTML = `<span>路径：${esc(r.path)}</span><span>项目：${esc(r.project)} · 版本：${esc(r.version)}</span><span>生成：${fmt(r.lastModified)}</span>`;
       }
@@ -1432,6 +1609,8 @@
   }
 
   async function init() {
+    appState.setBoot(BOOT.BOOTING);
+    syncModals();
     await detectApiBase();
     db = await openDB();
     records = await getAll('versions');
@@ -1446,19 +1625,107 @@
     bindEvents();
     await loadEnvironment(true);
     render();
+    renderCoverProgress();
     void loadServices(true);
     setInterval(() => {
-      if (scope === 'services' && $('serviceLogOverlay').hidden && $('serviceEditorOverlay').hidden) void loadServices(true);
+      if (scope === 'services' && !appState.currentOverlay()) void loadServices(true);
     }, 4000);
     enqueueMissingCovers(records);
     window.addEventListener('beforeunload', () => {
       openTabs.forEach((tab) => { if (tab.url) URL.revokeObjectURL(tab.url); });
       openTabs.clear();
     });
+    appState.setBoot(BOOT.READY);
   }
+
+  /* ==========================================================================
+     给外部工具 / 智能体的入口
+     不用去读 DOM 猜状态：查 __HVM__.state()，或者 waitFor 一个条件。
+     ========================================================================== */
+  window.__HVM__ = {
+    version: 1,
+
+    state() {
+      const s = appState.getState();
+      return {
+        boot: s.boot,
+        env: s.env,
+        overlay: s.overlay,
+        busy: s.busy,
+        scope,
+        view,
+        apiOnline,
+        records: records.length,
+        visible: (() => { try { return visibleRecords().length; } catch (e) { return null; } })(),
+        selected: selected.size,
+        services: s.services,
+        covers: s.covers,
+        explain: appState.explain()
+      };
+    },
+
+    // 一句话摘要，日志里直接可读
+    explain() { return appState.explain(); },
+
+    // 等某个条件成立。predicate 收到 state 快照，返回真值即 resolve
+    waitFor(predicate, opts) {
+      const timeout = (opts && opts.timeout) || 8000;
+      const interval = (opts && opts.interval) || 150;
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        let unsub = () => {};
+        let iv = null;
+        let timer = null;
+
+        const cleanup = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          clearInterval(iv);
+          unsub();
+        };
+        const check = () => {
+          if (settled) return;
+          let ok = false;
+          try { ok = typeof predicate === 'function' ? predicate(window.__HVM__.state()) : !!predicate; }
+          catch (e) { /* 条件本身写错了，按未满足处理 */ }
+          if (ok) { const snap = window.__HVM__.state(); cleanup(); resolve(snap); }
+        };
+
+        timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('等待超时：' + timeout + 'ms'));
+        }, timeout);
+        iv = setInterval(check, interval);
+        unsub = appState.subscribe(check);
+        check();
+      });
+    },
+
+    // 少量稳定入口，够用即可；不暴露内部函数
+    commands: {
+      scope(name) {
+        const btn = document.querySelector(`.scope[data-scope="${name}"]`);
+        if (!btn) return false;
+        btn.click();
+        return true;
+      },
+      open(name) { openModal(name); return appState.currentOverlay(); },
+      close() { closeModal(); return appState.currentOverlay(); },
+      search(text) {
+        const input = $('search');
+        if (!input) return false;
+        input.value = String(text || '');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      },
+      services() { return loadServices(false); }
+    }
+  };
 
   init().catch((e) => {
     console.error(e);
+    appState.setBoot(BOOT.FAILED);
     toast('初始化失败：' + e.message);
   });
 })();

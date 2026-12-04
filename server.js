@@ -276,6 +276,35 @@ async function findFreePort(start) {
   return base;
 }
 
+/* 探一下端口有没有人接。启动完成与否以此为准，而不是「进程建出来了」。 */
+function probePort(port, timeout = 400) {
+  return new Promise((resolve) => {
+    const sock = net.connect({ host: HOST, port });
+    let settled = false;
+    const done = (ok) => {
+      if (settled) return;
+      settled = true;
+      sock.destroy();
+      resolve(ok);
+    };
+    sock.setTimeout(timeout);
+    sock.once('connect', () => done(true));
+    sock.once('timeout', () => done(false));
+    sock.once('error', () => done(false));
+  });
+}
+
+async function waitPortReady(port, timeoutMs, isDead) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await probePort(port)) return true;
+    // 进程已经没了就别再等了，没必要等满超时
+    if (typeof isDead === 'function' && isDead()) return false;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  return false;
+}
+
 function adviceFor(dir) {
   const pkgPath = path.join(dir, 'package.json');
   if (fs.existsSync(pkgPath)) {
@@ -322,6 +351,9 @@ function publicService(svc) {
   const rt = runtime.get(svc.id);
   return {
     ...svc,
+    // phase 与 runtime.status 同值，单独给一份是因为前端与外部工具都按 phase 读，
+    // 不必知道字段藏在 runtime 里
+    phase: rt ? rt.status : 'stopped',
     runtime: rt ? {
       status: rt.status,
       port: rt.port,
@@ -333,11 +365,18 @@ function publicService(svc) {
   };
 }
 
+/* 启动最多等这么久。超过还说没就绪，就保持 starting，让前端继续轮询，
+   而不是误判成失败——有些项目第一次跑要编译。 */
+const START_READY_TIMEOUT = 8000;
+const STOP_TIMEOUT = 3000;
+
 async function startService(id) {
   const svc = services.find((s) => s.id === id);
   if (!svc) throw new Error('服务项目不存在');
   const running = runtime.get(id);
-  if (running && running.status === 'running' && running.child && !running.child.killed) {
+  // 已经在起、或者已经起来，都直接返回，避免重复 spawn 抢同一个端口
+  if (running && (running.status === 'starting' || running.status === 'running') &&
+      running.child && !running.child.killed) {
     return publicService(svc);
   }
   const port = await findFreePort(svc.port);
@@ -357,9 +396,11 @@ async function startService(id) {
     port,
     startedAt: Date.now(),
     logs: [],
-    status: 'running',
-    url: 'http://' + HOST + ':' + port,
-    error: null
+    // 先记 starting，端口真的能连上才算 running
+    status: 'starting',
+    url: null,
+    error: null,
+    exitCode: null
   };
   runtime.set(id, rec);
   const push = (chunk) => {
@@ -374,26 +415,60 @@ async function startService(id) {
     push('\n[启动失败] ' + e.message + '\n');
   });
   child.on('exit', (code, signal) => {
-    rec.status = 'stopped';
+    const wasStarting = rec.status === 'starting';
     rec.exitCode = code;
+    if (wasStarting) {
+      // 启动阶段就退出，说明是启动失败，而不是「用户点了停止」
+      rec.status = 'error';
+      rec.error = rec.error || `进程启动后立即退出（code=${code}${signal ? ' signal=' + signal : ''}）`;
+    } else if (rec.status !== 'stopping') {
+      rec.status = 'stopped';
+    }
     push('\n[进程退出] code=' + code + (signal ? ' signal=' + signal : '') + '\n');
   });
+
+  const ready = await waitPortReady(port, START_READY_TIMEOUT, () => rec.exitCode !== null || child.killed);
+  if (rec.status === 'starting') {
+    if (ready) {
+      rec.status = 'running';
+      rec.url = 'http://' + HOST + ':' + port;
+    } else if (rec.exitCode !== null || child.killed) {
+      rec.status = 'error';
+      rec.error = rec.error || '进程在端口就绪前退出';
+    } else {
+      // 还活着，只是慢。保持 starting，前端会继续轮询
+      rec.error = null;
+    }
+  }
   return publicService(svc);
 }
 
-function stopService(id) {
+async function stopService(id) {
   const rec = runtime.get(id);
   if (!rec || !rec.child) return;
+  if (rec.status === 'stopping' || rec.status === 'stopped') return;
+
+  rec.status = 'stopping';
+  const child = rec.child;
+  const exited = new Promise((resolve) => {
+    if (child.exitCode !== null || child.killed) return resolve();
+    child.once('exit', () => resolve());
+    setTimeout(resolve, STOP_TIMEOUT);
+  });
+
   try {
     if (process.platform === 'win32') {
-      spawn('taskkill', ['/pid', String(rec.child.pid), '/T', '/F']);
+      spawn('taskkill', ['/pid', String(child.pid), '/T', '/F']);
     } else {
-      process.kill(-rec.child.pid, 'SIGTERM');
+      process.kill(-child.pid, 'SIGTERM');
     }
   } catch (_) {
-    try { rec.child.kill('SIGTERM'); } catch (_) { /* already gone */ }
+    try { child.kill('SIGTERM'); } catch (_) { /* already gone */ }
   }
+
+  await exited;
   rec.status = 'stopped';
+  rec.url = null;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -429,6 +504,43 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/services' && req.method === 'GET') {
       return send(res, 200, { services: services.map(publicService) });
+    }
+
+    /* 给外部工具/智能体一眼看全的服务状态。
+       与 /api/services 的区别：这里带汇总、带 schema 版本，字段更扁平。 */
+    if (p === '/api/state' && req.method === 'GET') {
+      const list = services.map((s) => {
+        const pub = publicService(s);
+        return {
+          id: pub.id,
+          name: pub.name,
+          kind: pub.kind,
+          command: pub.command,
+          path: pub.path,
+          phase: pub.phase,
+          port: pub.runtime.port,
+          url: pub.runtime.url,
+          error: pub.runtime.error,
+          exitCode: pub.runtime.exitCode,
+          startedAt: pub.runtime.startedAt
+        };
+      });
+      const counts = { stopped: 0, starting: 0, running: 0, stopping: 0, error: 0 };
+      list.forEach((s) => { counts[s.phase] = (counts[s.phase] || 0) + 1; });
+      return send(res, 200, {
+        ok: true,
+        schema: 1,
+        app: {
+          name: 'html-version-manager',
+          port: PORT,
+          host: HOST,
+          platform: process.platform,
+          node: process.version,
+          uptimeSec: Math.round(process.uptime())
+        },
+        summary: { total: list.length, ...counts },
+        services: list
+      });
     }
 
     if (p === '/api/services' && req.method === 'POST') {
@@ -468,7 +580,7 @@ const server = http.createServer(async (req, res) => {
         if (b.port !== undefined) svc.port = Number(b.port) || 5173;
         if (JSON.stringify(svc) !== before) {
           // 配置变动后旧进程不再代表新配置，停止并清除运行态
-          stopService(id);
+          await stopService(id);
           runtime.delete(id);
         }
         saveServices();
@@ -476,7 +588,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (!action && req.method === 'DELETE') {
-        stopService(id);
+        await stopService(id);
         runtime.delete(id);
         services.splice(idx, 1);
         saveServices();
@@ -487,7 +599,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { service: await startService(id) });
       }
       if (action === 'stop' && req.method === 'POST') {
-        stopService(id);
+        await stopService(id);
         return send(res, 200, { service: publicService(services[idx]) });
       }
       if (action === 'log' && req.method === 'GET') {

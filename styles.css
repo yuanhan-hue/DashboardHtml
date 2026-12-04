@@ -637,3 +637,42 @@ code {
   .topbar input[type="search"] { width: 100%; flex: 1 1 160px; }
   .topbar-right { margin-left: 0; }
 }
+
+/* ---------- 15. 进行中状态 ---------- */
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn:disabled:hover { background: var(--surface); }
+
+.svc-badge.pending {
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+  position: relative;
+  padding-left: 18px;
+}
+/* 小圆点呼吸，表示还在动而不是卡住了 */
+.svc-badge.pending::before {
+  content: "";
+  position: absolute;
+  left: 7px; top: 50%;
+  width: 5px; height: 5px; margin-top: -2.5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.1s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.svc-card.is-busy { border-color: var(--separator-strong); }
+.svc-card.is-busy .svc-line { opacity: 0.92; }
+
+.svc-line.svc-error { color: var(--danger-ink); }
+
+.service-state.warn { color: var(--warn-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .svc-badge.pending::before { animation: none; }
+}
