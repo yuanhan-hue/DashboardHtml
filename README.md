@@ -173,7 +173,7 @@ test-projects/          两个可启动的示例项目
 ```
 模态   closed ──open(id)──▶ open(id) ──close──▶ closed
 服务   stopped ──start──▶ starting ──端口就绪──▶ running ──stop──▶ stopping ──▶ stopped
-                    └──进程退出 / 超时──▶ error ──重试──▶ starting
+                    ├──进程退出 / 60 秒无响应──▶ error ──重试──▶ starting
 封面   queued ──▶ rendering ──▶ done / failed ──重试──▶ queued
 ```
 
@@ -185,6 +185,11 @@ test-projects/          两个可启动的示例项目
 - **动作有令牌**：每次 start/stop 返回一个 token，响应回来时 token 对不上就丢弃，
   避免慢响应覆盖新状态。
 - **轮询有保护窗**：12 秒内服务端还报旧值，不会把用户刚点出来的「启动中」抹掉。
+- **端口按双栈探**：IPv4 与 IPv6 并行探，任一栈接通就算就绪。Vite 在 macOS 上默认只监听 `::1`，
+  只探 `127.0.0.1` 会误判成「没起来」。服务地址统一给 `http://localhost:端口`。
+- **「启动中」不是永久态**：8 秒没就绪仍保持 `starting` 并在后台每秒续探（慢项目编译完会自动转 `running`）；
+  60 秒还不通就判 `error`，附上「实际监听在别的端口 / 只对某个主机名开放 / 端口被占」三种常见原因，
+  并收掉那个认不出的进程，免得它一直占着端口。
 - **封面队列可观测**：顶栏按钮会显示 `生成封面 2/5`、`刷新封面 · 3 失败`。
 
 跑一遍状态机的单测：

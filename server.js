@@ -258,13 +258,25 @@ function readBody(req) {
   });
 }
 
-function isFree(port) {
+/* 端口探测要同时看 IPv4 与 IPv6。
+   macOS 上 Vite / Node 的 localhost 常解析到 ::1，只测 127.0.0.1 会得出「没人监听」的错结论，
+   于是服务明明起来了，界面却一直停在「启动中」。
+   EADDRNOTAVAIL / EAFNOSUPPORT 表示这个地址族根本不可用，等同于「没人占用」。 */
+const PROBE_HOSTS = ['127.0.0.1', '::1'];
+
+function isFreeOn(host, port) {
   return new Promise((resolve) => {
     const s = net.createServer();
-    s.once('error', () => resolve(false));
+    s.once('error', (e) => resolve(e.code === 'EADDRNOTAVAIL' || e.code === 'EAFNOSUPPORT'));
     s.once('listening', () => s.close(() => resolve(true)));
-    s.listen(port, HOST);
+    s.listen(port, host);
   });
+}
+
+async function isFree(port) {
+  const results = await Promise.all(PROBE_HOSTS.map((h) => isFreeOn(h, port)));
+  // 两个栈都空才算空：只占了一个栈的话，启动方大概率会撞端口
+  return results.every(Boolean);
 }
 
 async function findFreePort(start) {
@@ -276,10 +288,11 @@ async function findFreePort(start) {
   return base;
 }
 
-/* 探一下端口有没有人接。启动完成与否以此为准，而不是「进程建出来了」。 */
-function probePort(port, timeout = 400) {
+/* 探一下端口有没有人接。启动完成与否以此为准，而不是「进程建出来了」。
+   IPv4 / IPv6 并行探，任一栈接通就算就绪（Vite 默认只监听 ::1）。 */
+function probePortOn(host, port, timeout = 400) {
   return new Promise((resolve) => {
-    const sock = net.connect({ host: HOST, port });
+    const sock = net.connect({ host, port });
     let settled = false;
     const done = (ok) => {
       if (settled) return;
@@ -292,6 +305,17 @@ function probePort(port, timeout = 400) {
     sock.once('timeout', () => done(false));
     sock.once('error', () => done(false));
   });
+}
+
+async function probePort(port, timeout = 400) {
+  const results = await Promise.all(PROBE_HOSTS.map((h) => probePortOn(h, port, timeout)));
+  return results.some(Boolean);
+}
+
+/* 服务对外地址统一用 localhost：
+   只绑定 ::1 的服务用 127.0.0.1 打不开，只绑定 127.0.0.1 的服务浏览器会自己回退。 */
+function serviceUrl(port) {
+  return 'http://localhost:' + port;
 }
 
 async function waitPortReady(port, timeoutMs, isDead) {
@@ -369,6 +393,43 @@ function publicService(svc) {
    而不是误判成失败——有些项目第一次跑要编译。 */
 const START_READY_TIMEOUT = 8000;
 const STOP_TIMEOUT = 3000;
+/* 但「启动中」不能是永久态：进程活着、端口始终不响，说明它在别的端口上，
+   或者被别的东西挡着。到这个上限就判失败并给出可能原因，让用户有得改。 */
+const START_HARD_TIMEOUT = 60000;
+
+/* 还在 starting 时后台盯着端口，一旦接通就升级为 running。
+   没有这一步，启动超过 8 秒的项目会一直卡在「启动中」，虽然它其实已经好了。 */
+function watchStartup(rec, port) {
+  clearStartupWatch(rec);
+  const tick = setInterval(async () => {
+    if (rec.status !== 'starting') return;
+    if (await probePort(port, 300)) {
+      rec.status = 'running';
+      rec.url = serviceUrl(port);
+      clearStartupWatch(rec);
+    }
+  }, 1000);
+  const deadline = setTimeout(() => {
+    if (rec.status !== 'starting') return;
+    rec.status = 'error';
+    rec.error = `端口 ${port} 在 ${Math.round(START_HARD_TIMEOUT / 1000)} 秒内没有响应，进程仍在运行。` +
+      '常见原因：服务实际监听在别的端口、只对某个主机名开放，或端口被其他程序占着。';
+    rec.logs.push('\n[启动超时] ' + rec.error + '\n');
+    clearStartupWatch(rec);
+    // 认不出的进程留着自己跑只会占端口，收掉；用户改完配置再启动即可
+    stopServiceById(rec);
+  }, Math.max(1000, START_HARD_TIMEOUT - (Date.now() - (rec.startedAt || Date.now()))));
+  if (tick.unref) tick.unref();
+  if (deadline.unref) deadline.unref();
+  rec.startupWatch = { tick, deadline };
+}
+
+function clearStartupWatch(rec) {
+  if (!rec || !rec.startupWatch) return;
+  clearInterval(rec.startupWatch.tick);
+  clearTimeout(rec.startupWatch.deadline);
+  rec.startupWatch = null;
+}
 
 async function startService(id) {
   const svc = services.find((s) => s.id === id);
@@ -412,16 +473,19 @@ async function startService(id) {
   child.on('error', (e) => {
     rec.status = 'error';
     rec.error = e.message;
+    clearStartupWatch(rec);
     push('\n[启动失败] ' + e.message + '\n');
   });
   child.on('exit', (code, signal) => {
     const wasStarting = rec.status === 'starting';
     rec.exitCode = code;
+    clearStartupWatch(rec);
     if (wasStarting) {
       // 启动阶段就退出，说明是启动失败，而不是「用户点了停止」
       rec.status = 'error';
       rec.error = rec.error || `进程启动后立即退出（code=${code}${signal ? ' signal=' + signal : ''}）`;
-    } else if (rec.status !== 'stopping') {
+    } else if (rec.status !== 'stopping' && rec.status !== 'error') {
+      // error 是已经判定的结论，别被进程退出改写成「已停止」，否则用户看不到原因
       rec.status = 'stopped';
     }
     push('\n[进程退出] code=' + code + (signal ? ' signal=' + signal : '') + '\n');
@@ -431,13 +495,14 @@ async function startService(id) {
   if (rec.status === 'starting') {
     if (ready) {
       rec.status = 'running';
-      rec.url = 'http://' + HOST + ':' + port;
+      rec.url = serviceUrl(port);
     } else if (rec.exitCode !== null || child.killed) {
       rec.status = 'error';
       rec.error = rec.error || '进程在端口就绪前退出';
     } else {
-      // 还活着，只是慢。保持 starting，前端会继续轮询
+      // 还活着，只是慢：保持 starting 让前端继续轮询，同时后台接着盯端口
       rec.error = null;
+      watchStartup(rec, port);
     }
   }
   return publicService(svc);
@@ -449,6 +514,7 @@ async function stopService(id) {
   if (rec.status === 'stopping' || rec.status === 'stopped') return;
 
   rec.status = 'stopping';
+  clearStartupWatch(rec);
   const child = rec.child;
   const exited = new Promise((resolve) => {
     if (child.exitCode !== null || child.killed) return resolve();
